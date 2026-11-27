@@ -160,6 +160,85 @@
                 </assert_contents>
             </output>
         </test>
+        <!-- The outlier detection cookbook, done through the form instead of a
+             config file: the initial flagging of sac254_raw with the default
+             parameters (the cutoff is left empty, which is SaQC's default of
+             letting the LOF factor decide), the two tuning steps of the
+             cookbook's threshold figure and a plot of the resulting flags. -->
+        <test expect_num_outputs="3">
+            <param name="data" value="data.csv" ftype="csv"/>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="outliers"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="flagUniLOF"/>
+                        <param name="field" value="2"/>
+                        <conditional name="thresh_cond">
+                            <param name="thresh_selector" value="type_0"/>
+                        </conditional>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="outliers"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="flagUniLOF"/>
+                        <param name="field" value="2"/>
+                        <conditional name="thresh_cond">
+                            <param name="thresh_selector" value="type_1"/>
+                            <param name="thresh" value="1.3"/>
+                        </conditional>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="outliers"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="flagUniLOF"/>
+                        <param name="field" value="2"/>
+                        <conditional name="thresh_cond">
+                            <param name="thresh_selector" value="type_1"/>
+                            <param name="thresh" value="1.1"/>
+                        </conditional>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="tools"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="plot"/>
+                        <param name="field" value="2"/>
+                        <conditional name="history_cond">
+                            <param name="history_selector" value="type_0"/>
+                            <param name="history" value="valid"/>
+                        </conditional>
+                        <param name="mode" value="oneplot"/>
+                        <param name="dfilter" value="inf"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <output name="output" file="test3/out.csv" ftype="csv"/>
+            <output name="config_out" ftype="txt">
+                <assert_contents>
+                    <has_n_lines n="5"/>
+                    <has_line_matching expression='^sac254_raw\s*; flagUniLOF\((?!.*thresh=)[^)]*\)$'/>
+                    <has_text text="thresh=1.3"/>
+                    <has_text text="thresh=1.1"/>
+                    <has_text_matching expression='plot.*mode="oneplot".*path="plot_1"'/>
+                    <has_text text="sac254_raw"/>
+                </assert_contents>
+            </output>
+            <output_collection name="plots" type="list">
+                <element name="plot_1" ftype="png">
+                    <assert_contents>
+                        <has_text text="PNG"/>
+                    </assert_contents>
+                </element>
+            </output_collection>
+        </test>
     </tests>
 </xml>
 </macros>

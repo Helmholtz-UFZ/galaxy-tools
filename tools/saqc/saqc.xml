@@ -5,6 +5,7 @@
     <import>test_macros.xml</import>
   </macros>
   <options sanitize="false"/>
+  <expand macro="creator"/>
   <expand macro="requirements"/>
   <version_command><![CDATA[python -c 'import saqc; print(saqc.__version__)']]></version_command>
   <command><![CDATA[#set $first_data_file = $data[0]

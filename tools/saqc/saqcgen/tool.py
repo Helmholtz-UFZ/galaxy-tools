@@ -151,33 +151,39 @@ def generate_tool(introspection: Introspection) -> str:
 
     _warn_about_input_names(introspection, modules)
     _add_outputs(tool)
-    return _allow_special_characters(tool.export())
+    return _insert_top_level_elements(tool.export())
 
 
-def _allow_special_characters(xml: str) -> str:
-    """Turn Galaxy's command line sanitization off for this tool.
+def _insert_top_level_elements(xml: str) -> str:
+    """Insert the tool level elements that galaxyxml cannot emit.
 
-    Galaxy replaces the characters it cannot put on a command line with
-    ``__dq__``, ``__ob__``, ``__cn__`` and friends (and anything it does not
-    know with ``X``) in *every* value of the tool state -- including the values
-    written into the ``<configfiles>`` JSON, which is the only place where the
-    parameters of this tool end up.  Without this, a parameter value such as
+    galaxyxml has no constructor hook for the ``<creator>`` block or the
+    tool level ``<options sanitize>``.  Both are inserted after the
+    ``</macros>`` block: ``options`` belongs there per the IUC XML block
+    order (description, macros, options, requirements, ...) and the
+    ``creator`` expand groups with the other macro expands.
+
+    On sanitization: Galaxy replaces the characters it cannot put on a
+    command line with ``__dq__``, ``__ob__``, ``__cn__`` and friends (and
+    anything it does not know with ``X``) in *every* value of the tool
+    state -- including the values written into the ``<configfiles>`` JSON,
+    which is the only place where the parameters of this tool end up.
+    Without ``sanitize="false"``, a parameter value such as
     ``["filter"]`` reaches the configuration file as
-    ``__ob____dq__filter__dq____cb__`` and SaQC gets a string where it needs a
-    list.
+    ``__ob____dq__filter__dq____cb__`` and SaQC gets a string where it needs
+    a list.  Nothing of the sort can reach the command line of this tool:
+    it only interpolates the dataset paths and the name of the parameter
+    file.
 
-    Nothing of the sort can reach the command line of this tool: it only
-    interpolates the dataset paths and the name of the parameter file.
-
-    The element is inserted after ``</macros>`` because galaxyxml has no hook
-    for the tool level ``<options>``: it would put an element appended to the
-    root in front of the macros, which is the wrong block for the XML order
-    linter (``options`` belongs after ``macros``, before ``requirements``).
+    The elements are inserted after ``</macros>`` rather than appended to
+    the root because an element appended to the root would land in front
+    of the macros, which is the wrong block for the XML order linter.
     """
     anchor = "  </macros>\n"
     if xml.count(anchor) != 1:  # pragma: no cover - the generator always emits it
-        raise ValueError("cannot place <options> without a single <macros> block")
-    return xml.replace(anchor, anchor + '  <options sanitize="false"/>\n')
+        raise ValueError("cannot place <options>/<creator> without a single <macros> block")
+    insert = '  <options sanitize="false"/>\n  <expand macro="creator"/>\n'
+    return xml.replace(anchor, anchor + insert)
 
 
 def _warn_about_input_names(

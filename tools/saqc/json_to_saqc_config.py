@@ -11,13 +11,19 @@ import numpy as np
 
 def translateColumn(inputData: str, index: int) -> str:
     """
-    Reads a CSV header and returns the column name for a given index.
+    Reads a CSV header and returns the name of the column at ``index``.
+
+    ``index`` is the value of a Galaxy ``data_column`` parameter, which counts
+    the columns from 1 (the first column has the value 1), whereas numpy counts
+    from 0 -- hence the offset below.
     """
+    if index < 1:
+        raise ValueError(f"column indices start at 1, got {index}")
     try:
         with open(inputData, "r") as f:
             columns = f.readline()
             array = np.array(columns.strip().split(","))
-            return array[index]
+            return array[index - 1]
     except Exception as e:
         print(
             f"Could not open dataset '{inputData}' to read header. Error: {e}",

@@ -35,7 +35,7 @@
                     <param name="module_select" value="outliers"/>
                     <conditional name="method_cond">
                         <param name="method_select" value="flagRange"/>
-                        <param name="field" value="3"/>
+                        <param name="field" value="4"/>
                         <param name="max" value="60.0"/>
                         <param name="min" value="10.0"/>
                         <param name="flag" value="255.0"/>
@@ -47,7 +47,7 @@
                     <param name="module_select" value="outliers"/>
                     <conditional name="method_cond">
                         <param name="method_select" value="flagZScore"/>
-                        <param name="field" value="3"/>
+                        <param name="field" value="4"/>
                         <param name="center" value="false"/>
                         <conditional name="window_cond">
                             <param name="window_selector" value="type_0"/>
@@ -64,7 +64,7 @@
                     <param name="module_select" value="tools"/>
                     <conditional name="method_cond">
                         <param name="method_select" value="plot"/>
-                        <param name="field" value="3"/>
+                        <param name="field" value="4"/>
                         <conditional name="history_cond">
                             <param name="history_selector" value="type_0"/>
                             <param name="history" value="valid"/>
@@ -101,7 +101,7 @@
                     <param name="module_select" value="outliers"/>
                     <conditional name="method_cond">
                         <param name="method_select" value="flagRange"/>
-                        <param name="field" value="1"/>
+                        <param name="field" value="2"/>
                         <param name="max" value="200.0"/>
                         <param name="min" value="10.0"/>
                     </conditional>
@@ -112,7 +112,7 @@
                     <param name="module_select" value="optisaqc"/>
                     <conditional name="method_cond">
                         <param name="method_select" value="calibratePipeline"/>
-                        <param name="field" value="1"/>
+                        <param name="field" value="2"/>
                         <param name="problems" value="[&quot;filter&quot;]"/>
                         <param name="problem_labels" value="[&quot;flagRange&quot;]"/>
                         <param name="pop_size" value="4"/>
@@ -145,7 +145,7 @@
                     <param name="module_select" value="flagtools"/>
                     <conditional name="method_cond">
                         <param name="method_select" value="orGroup"/>
-                        <param name="field" value="1"/>
+                        <param name="field" value="2"/>
                         <param name="group" value="test2/left_data.csv,test2/right_data.csv" ftype="csv"/>
                         <param name="target" value="1"/>
                         <param name="flag" value="255.0"/>

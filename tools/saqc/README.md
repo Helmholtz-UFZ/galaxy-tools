@@ -178,8 +178,11 @@ this.
 A SaQC parameter that names a column (`SaQCFields`, `SaQCColumns`) becomes a
 Galaxy `data_column` input with `data_ref="data"` and `use_header_names="true"`,
 so Galaxy labels the choices with the header of the input table (`c3: level_raw`)
-instead of the bare index.  Galaxy submits the index either way (`c3` -> `3`), so
-nothing else changes.
+instead of the bare index.  Galaxy submits the index either way (`c3` -> `3`),
+and it counts the columns from 1, so `json_to_saqc_config.py` subtracts one when
+it looks the name up in the header of the input table (`translateColumn`).
+Misreading that offset is silent: every column selection would shift by one and
+picking the last column would fail with `ERROR_CONVERSION_FAILED` instead.
 
 Galaxy only reads the header of a *single* dataset (or of a dataset collection):
 the tool's `data` input holds several tables (`multiple="true"`), so Galaxy falls

@@ -56,14 +56,43 @@ python -m flake8 saqcgen json_to_saqc_config.py
 ```
 
 `planemo test` runs one Galaxy job per generated test (around 40 minutes). The
-expected `test-data/out.csv` is produced by the pinned SaQC, so it has to be
+expected output files are produced by the pinned SaQC, so they have to be
 regenerated whenever the pinned version changes — with *that* SaQC version, never
 by editing the numbers:
 
 ```bash
 cd tools/saqc/test-data
-saqc -c config.txt -d data.csv maint.csv -o out.csv   # check the tool command
+saqc -c config.txt -d data.csv -d maint.csv -o out.csv           # executor test 1
+saqc -c hydro_config.txt -d data.csv -d maint.csv -o hydro_out.csv  # executor test 2
 ```
+
+## Tests derived from the SaQC documentation
+
+The SaQC sources ship two kinds of runnable examples (docs/cookbooks/`*.rst` and
+the `.. doctest::` blocks of the method docstrings, both rendered on
+<https://rdm-software.pages.ufz.de/saqc/>).  Both were audited for this wrapper:
+
+* **The MultivariateFlagging cookbook ships a verbatim production config** —
+  `docs/resources/data/hydro_config.csv`.  It is committed as
+  `test-data/hydro_config.txt` and runs as the second `saqc_executor` test on
+  the same test data as the first one (`data.csv` + `maint.csv`, ~9 s).  It
+  covers the steps the simplified `config.txt` omits: `correctDrift`,
+  `processGeneric` with the free text `func=zScore(x)`, `assignKNNScore`,
+  `flagByStray` and `transferFlags` with labels.
+* **Tiny self-contained doctests** (inline data + expected flag output) exist
+  for `transferFlags`, `propagateFlags`, `andGroup`/`orGroup`, `reindex` and
+  `flagOffset`.  They are candidates for real-run tests with small data files,
+  should the suite ever need per-method end-to-end coverage beyond the
+  calibratePipeline test.
+
+**What cannot become config-file tests (limitation of SaQC, not of the
+wrapper):** the config reader of SaQC 2.10 accepts keyword arguments only and
+rejects lambda expressions (`ParsingError: invalid generic function construct:
+Lambda`).  So the cookbooks that are built on lambdas — ResidualOutlierDetection
+(`processGeneric`/`flagGeneric` with `lambda x: ...`) and the custom-model parts
+of DataRegularisation/CalibratingPipelines — only run through the Python API.
+The same applies to the free-text `func` fields of the GUI tool: a user has to
+write a named call such as `zScore(x)`, not a `lambda`.
 
 ## Updating to a new SaQC release
 

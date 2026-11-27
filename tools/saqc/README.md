@@ -84,6 +84,17 @@ the `.. doctest::` blocks of the method docstrings, both rendered on
   `flagOffset`.  They are candidates for real-run tests with small data files,
   should the suite ever need per-method end-to-end coverage beyond the
   calibratePipeline test.
+* **The OutlierDetection cookbook runs through the form**, not through a config
+  file: `flagUniLOF` on `sac254_raw` with the default cutoff, then with `1.3`
+  and `1.1`, then a plot — the last test of `macros.xml` (~5 s).  It is the one
+  cookbook whose steps are all expressible as form inputs; the others need a
+  `target=` column (DataRegularisation), a multi-column selection
+  (DriftDetection: SaQC itself rejects a multi-field
+  `flagDriftFromNorm` from a config file, because it needs one target per
+  field) or a lambda (ResidualOutlierDetection).  When reproducing a
+  "defaulted" call, leave such a parameter *empty* instead of choosing the
+  literal the type selection offers first: `thresh='auto'` is a different
+  algorithm step than `thresh=None`.
 
 **What cannot become config-file tests (limitation of SaQC, not of the
 wrapper):** the config reader of SaQC 2.10 accepts keyword arguments only and

@@ -88,22 +88,34 @@ the `.. doctest::` blocks of the method docstrings, both rendered on
   file: `flagUniLOF` on `sac254_raw` with the default cutoff, then with `1.3`
   and `1.1`, then a plot — the last test of `macros.xml` (~5 s).  It is the one
   cookbook whose steps are all expressible as form inputs; the others need a
-  `target=` column (DataRegularisation), a multi-column selection
-  (DriftDetection: SaQC itself rejects a multi-field
+  `target=` that the method does not declare (DataRegularisation), a multi-column
+  selection (DriftDetection: SaQC itself rejects a multi-field
   `flagDriftFromNorm` from a config file, because it needs one target per
-  field) or a lambda (ResidualOutlierDetection).  When reproducing a
+  field) or a lambda (ResidualOutlierDetection; the expression language offers no
+  rolling operator either).  When reproducing a
   "defaulted" call, leave such a parameter *empty* instead of choosing the
   literal the type selection offers first: `thresh='auto'` is a different
   algorithm step than `thresh=None`.
 
+DataRegularisation is reachable in the form even though `align`/`resample` take
+`target` through `**kwargs`: `copyField` does declare it (and offers a "New
+Column" case), so copying the column first and aligning the copy in place gives
+the side-by-side layout the cookbook is about.
+
 **What cannot become config-file tests (limitation of SaQC, not of the
 wrapper):** the config reader of SaQC 2.10 accepts keyword arguments only and
 rejects lambda expressions (`ParsingError: invalid generic function construct:
-Lambda`).  So the cookbooks that are built on lambdas — ResidualOutlierDetection
-(`processGeneric`/`flagGeneric` with `lambda x: ...`) and the custom-model parts
-of DataRegularisation/CalibratingPipelines — only run through the Python API.
-The same applies to the free-text `func` fields of the GUI tool: a user has to
-write a named call such as `zScore(x)`, not a `lambda`.
+Lambda`), and the `func` expression language it offers instead only knows the
+operators of `saqc/parsing/environ.py` (`zScore`, `id`, `diff`, ...) — no rolling
+operator, and a method call on the free variable is not even recognised as
+using it.  So the cookbooks that are built on lambdas —
+ResidualOutlierDetection (`processGeneric`/`flagGeneric` with `lambda x: ...`)
+and the custom-model parts of DataRegularisation/CalibratingPipelines — only run
+through the Python API.  The same applies to the free-text `func` fields of the
+GUI tool: a user has to write a named call such as `zScore(x)`, not a `lambda`.
+A method with a *mandatory* callable parameter is not in the tool at all
+(`processGeneric`, `flagGeneric`, `rolling`), because no form input can express
+it.
 
 ## Updating to a new SaQC release
 

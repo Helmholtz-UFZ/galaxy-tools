@@ -65,6 +65,24 @@ def load_inputs() -> Tuple[Dict[str, Any], str]:
     return params_from_galaxy, primary_input_file
 
 
+def _column_indices(value: Any) -> Optional[List[int]]:
+    """The column indices in ``value``, or ``None`` if it holds names.
+
+    A column picker of Galaxy submits the 1-based index of the column, while the
+    text input that names a column SaQC creates (``NewSaQCFields``) submits the
+    name itself.  So a value that is not a whole number is a name and is passed
+    to SaQC unchanged.
+    """
+    values = value if isinstance(value, list) else [value]
+    indices = []
+    for item in values:
+        try:
+            indices.append(int(item))
+        except (TypeError, ValueError):
+            return None
+    return indices or None
+
+
 def process_main_column(
     params_to_process: Dict[str, Any], primary_input_file: str, method_name: str
 ) -> Tuple[List[str], Dict[str, Any]]:
@@ -86,7 +104,11 @@ def process_main_column(
 
     if "field" in params_to_process:
         raw_field_val = params_to_process.pop("field")
-    elif "target" in params_to_process:
+    elif _column_indices(params_to_process.get("target")) is not None:
+        # a method applied through its target: the name in ``target`` is the
+        # column SaQC writes to, which is only the main column if it is a
+        # selection of the input table (a *new* name is passed on as an
+        # argument, see ``plan_rows``)
         raw_field_val = params_to_process.pop("target")
 
     if raw_field_val is None:
@@ -259,11 +281,17 @@ def process_parameters(
         ):
             saqc_args_dict[actual_param_name_for_saqc] = None
 
-        # Translate secondary column params
+        # Translate secondary column params (the column selection of a type
+        # selection is named ``<name>_column``, a plain name is not an index)
         elif (
             is_column_selection
-            or "field" in actual_param_name_for_saqc.lower()
-            or actual_param_name_for_saqc in ["target", "reference"]
+            or (
+                (
+                    "field" in actual_param_name_for_saqc.lower()
+                    or actual_param_name_for_saqc in ["target", "reference"]
+                )
+                and _column_indices(current_value_for_saqc) is not None
+            )
         ):
             try:
                 indices_from_galaxy = []

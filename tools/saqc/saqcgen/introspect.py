@@ -330,13 +330,7 @@ class Introspection:
         if annotation and "Sequence[SaQC]" in annotation:
             specs: List[TypeSpec] = [TypeSpec(FILES, annotation)]
         elif annotation and _is_field_parameter(name):
-            specs = [
-                TypeSpec(
-                    FIELDS,
-                    annotation,
-                    multiple=_fields_are_multiple(annotation, self.aliases),
-                )
-            ]
+            specs = self._field_specs(annotation)
         else:
             specs = self._specs(annotation, method, module, name)
         if not specs:
@@ -382,6 +376,25 @@ class Introspection:
             default_value=default_value,
         )
 
+    def _field_specs(self, annotation: str) -> List[TypeSpec]:
+        """The inputs of a parameter that names a column.
+
+        Parameters that name a column are annotated with one of SaQC's column
+        types or with a plain string.  A ``SaQCFields``/``SaQCColumns`` member
+        is a picker, a ``NewSaQCFields`` member is a text field (the name must
+        *not* exist yet), and a plain ``str`` is a picker for a single column.
+        """
+        specs: List[TypeSpec] = []
+        for member in _expand_aliases(split_union(annotation), self.aliases):
+            spec = parse_annotation(member, self.aliases)
+            if spec is None:
+                continue
+            if spec.kind == TEXT:
+                # a column handed over as a plain string, e.g. ``field: str``
+                spec = TypeSpec(FIELDS, member, multiple=spec.multiple)
+            specs.append(spec)
+        return _dedupe_inputs(specs, f"field parameter '{annotation}'")
+
     def _has_literal_option(self, annotation: str) -> bool:
         """True if a parameter also accepts one of a fixed set of values."""
         return any(
@@ -404,11 +417,6 @@ class Introspection:
         )
         if not members:
             return []
-
-        if len(members) > 1 and all(
-            member in ("SaQCFields", "NewSaQCFields") for member in members
-        ):
-            members = ["SaQCFields"]
 
         if len(members) > 1 and any(
             "Literal[" in member or member in self.selection_aliases
@@ -546,31 +554,6 @@ def _is_function_parameter(name: str, annotation: str) -> bool:
 
 def _is_field_parameter(name: str) -> bool:
     return "field" in name.lower() or name in _FIELD_PARAMETERS
-
-
-def _fields_are_multiple(annotation: str, aliases: Mapping[str, Any]) -> bool:
-    """True if a column parameter accepts several column names.
-
-    SaQC's column types are all ``RootModel[Union[str, list[str]]]`` --
-    ``SaQCFields`` ("existing variable name(s) or regular expression"),
-    ``NewSaQCFields`` and ``SaQCColumns`` -- so a list may be given for any of
-    them.  A parameter annotated with a plain ``str`` names a single column.
-    The alias decides, not the spelling of the annotation: ``SaQCFields``
-    contains neither ``list`` nor ``sequence``.
-    """
-    spec = parse_annotation(annotation, aliases)
-    if spec is not None and spec.kind == FIELDS:
-        return spec.multiple
-    # a union of column types, e.g. ``SaQCColumns | NewSaQCFields | None``:
-    # a list may be given as soon as one member accepts one
-    column_specs = [
-        member_spec
-        for member_spec in (parse_annotation(m, aliases) for m in split_union(annotation))
-        if member_spec is not None and member_spec.kind == FIELDS
-    ]
-    if column_specs:
-        return any(member_spec.multiple for member_spec in column_specs)
-    return any(keyword in annotation.lower() for keyword in ("list", "sequence"))
 
 
 def _with_option_labels(

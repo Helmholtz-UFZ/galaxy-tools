@@ -402,7 +402,21 @@
             </when>
             <when value="transferFlags">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
-              <param argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
+              <conditional name="target_cond">
+                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                  <option value="type_0">Column Selection (SaQCColumns)</option>
+                  <option value="type_1">New Column Name (NewSaQCFields)</option>
+                </param>
+                <when value="type_0">
+                  <param name="target_column" argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
+                </when>
+                <when value="type_1">
+                  <param argument="target" type="text" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt; Format: the name of a column that SaQC creates. It must not be the name of an existing column of the input table.">
+                    <validator type="regex" message="Must be a column name that does not exist in the input table yet (no ';' or '&quot;', and no leading or trailing space)."><![CDATA[(^$)|(^\S(?:[^;"\n\r]*\S)?$)]]></validator>
+                    <validator type="empty_field"/>
+                  </param>
+                </when>
+              </conditional>
               <conditional name="squeeze_cond">
                 <param name="squeeze_selector" type="select" label="Choose type for 'Append history or aggregation'" help="The parameter supports different input formats, you can choose which one suites your application.">
                   <option value="type_0">Whole Number (int)</option>
@@ -1100,7 +1114,21 @@
             </param>
             <when value="assignKNNScore">
               <param argument="field" type="data_column" label="List of variables names to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
-              <param argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
+              <conditional name="target_cond">
+                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                  <option value="type_0">Column Selection (SaQCColumns)</option>
+                  <option value="type_1">New Column Name (NewSaQCFields)</option>
+                </param>
+                <when value="type_0">
+                  <param name="target_column" argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
+                </when>
+                <when value="type_1">
+                  <param argument="target" type="text" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt; Format: the name of a column that SaQC creates. It must not be the name of an existing column of the input table.">
+                    <validator type="regex" message="Must be a column name that does not exist in the input table yet (no ';' or '&quot;', and no leading or trailing space)."><![CDATA[(^$)|(^\S(?:[^;"\n\r]*\S)?$)]]></validator>
+                    <validator type="empty_field"/>
+                  </param>
+                </when>
+              </conditional>
               <param argument="n" type="integer" value="10" label="The number of nearest neighbors" help="The number of nearest neighbors comprised in every datapoints scoring calculation" min="0"/>
               <param argument="func" type="select" label="Distance aggregation" help="A function that assigns a score to every one dimensional array, containing the distances to every datapoints &lt;code&gt;n&lt;/code&gt; nearest neighbors">
                 <option selected="true" value="sum">sum</option>
@@ -1143,7 +1171,21 @@
             </when>
             <when value="assignLOF">
               <param argument="field" type="data_column" label="List of variables names to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
-              <param argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
+              <conditional name="target_cond">
+                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                  <option value="type_0">Column Selection (SaQCColumns)</option>
+                  <option value="type_1">New Column Name (NewSaQCFields)</option>
+                </param>
+                <when value="type_0">
+                  <param name="target_column" argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
+                </when>
+                <when value="type_1">
+                  <param argument="target" type="text" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt; Format: the name of a column that SaQC creates. It must not be the name of an existing column of the input table.">
+                    <validator type="regex" message="Must be a column name that does not exist in the input table yet (no ';' or '&quot;', and no leading or trailing space)."><![CDATA[(^$)|(^\S(?:[^;"\n\r]*\S)?$)]]></validator>
+                    <validator type="empty_field"/>
+                  </param>
+                </when>
+              </conditional>
               <param argument="n" type="integer" value="20" label="Number of nearest neighbors" help="Number of periods to be included into the LOF calculation. Defaults to &lt;code&gt;20&lt;/code&gt;, which is a value found to be suitable in the literature" min="0"/>
               <conditional name="freq_cond">
                 <param name="freq_selector" type="select" label="Choose type for 'Data partitioning frequency'" help="The parameter supports different input formats, you can choose which one suites your application.">
@@ -1246,7 +1288,21 @@
             </param>
             <when value="copyField">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
-              <param argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
+              <conditional name="target_cond">
+                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                  <option value="type_0">Column Selection (SaQCColumns)</option>
+                  <option value="type_1">New Column Name (NewSaQCFields)</option>
+                </param>
+                <when value="type_0">
+                  <param name="target_column" argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
+                </when>
+                <when value="type_1">
+                  <param argument="target" type="text" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt; Format: the name of a column that SaQC creates. It must not be the name of an existing column of the input table.">
+                    <validator type="regex" message="Must be a column name that does not exist in the input table yet (no ';' or '&quot;', and no leading or trailing space)."><![CDATA[(^$)|(^\S(?:[^;"\n\r]*\S)?$)]]></validator>
+                    <validator type="empty_field"/>
+                  </param>
+                </when>
+              </conditional>
               <param argument="overwrite" type="boolean" label="Overwrite target" help="" checked="false"/>
             </when>
             <when value="dropField">
@@ -1290,7 +1346,10 @@
             </when>
             <when value="renameField">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
-              <param argument="new_name" type="data_column" label="New name for the field" help="" data_ref="data" multiple="true" use_header_names="true"/>
+              <param argument="new_name" type="text" label="New name for the field" help="Format: the name of a column that SaQC creates. It must not be the name of an existing column of the input table.">
+                <validator type="regex" message="Must be a column name that does not exist in the input table yet (no ';' or '&quot;', and no leading or trailing space)."><![CDATA[(^$)|(^\S(?:[^;"\n\r]*\S)?$)]]></validator>
+                <validator type="empty_field"/>
+              </param>
             </when>
           </conditional>
         </when>

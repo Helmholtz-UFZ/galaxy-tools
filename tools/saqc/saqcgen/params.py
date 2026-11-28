@@ -56,6 +56,10 @@ _TEXT_HELP = {
         " Format: a flag name of the active flagging scheme (e.g. 'BAD', "
         "'DOUBTFUL') or a numeric flag value (e.g. '255')."
     ),
+    typespec.COLUMN_NAME: (
+        " Format: the name of a column that SaQC creates. It must not be the "
+        "name of an existing column of the input table."
+    ),
 }
 
 #: a number with an optional decimal part, e.g. ``1`` or ``2.5``
@@ -110,6 +114,13 @@ _FLAG_PATTERN = r"(?i:(^$)|(^(?:[A-Za-z_][A-Za-z0-9_.+\-]*|[+-]?[0-9]+(?:\.[0-9]
 _FREE_TEXT_PATTERN = r"^\s*\S.*$"
 _FREE_TEXT_MESSAGE = "Must not be empty and must not contain a line break."
 
+#: a column name that SaQC creates: it is the key of a column and the value of
+#: a keyword argument in the generated configuration, so ``;`` (the column
+#: separator of the configuration) and ``"`` (the string delimiter) cannot be
+#: used, and the name must not start or end with white space.  ``(^$)`` keeps
+#: an optional parameter empty, ``empty_field`` makes a required one non-empty.
+_COLUMN_NAME_PATTERN = r'(^$)|(^\S(?:[^;"\n\r]*\S)?$)'
+
 _VALIDATORS = {
     typespec.TIMEDELTA: (
         _TIMEDELTA_PATTERN,
@@ -133,6 +144,11 @@ _VALIDATORS = {
         _FLAG_PATTERN,
         "Must be the name of a flag of the flagging scheme in use (e.g. "
         "'BAD') or a numeric flag value (e.g. '255').",
+    ),
+    typespec.COLUMN_NAME: (
+        _COLUMN_NAME_PATTERN,
+        "Must be a column name that does not exist in the input table yet "
+        "(no ';' or '\"', and no leading or trailing space).",
     ),
 }
 
@@ -458,6 +474,9 @@ _BUILDERS: Dict[str, Callable] = {
     typespec.BOOLEAN: _boolean,
     typespec.SELECT: _select,
     typespec.FIELDS: _fields,
+    # ``NewSaQCFields`` is a name that does not exist yet: a text input with the
+    # shape check of a column name, not a picker of existing columns
+    typespec.NEW_FIELDS: _text,
     typespec.FILES: _files,
     typespec.RANGES: _ranges,
     typespec.MAPPING: _mapping,

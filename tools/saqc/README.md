@@ -237,13 +237,35 @@ selecting two columns and two targets is again one row per pair.
 
 ### `target` is a name, not only a column
 
-`target` is annotated `SaQCColumns | NewSaQCFields`: it can name a column that
-is created.  The picker only offers existing columns, so the overwrite path of
-SaQC is used (`target` is reported as deprecated by SaQC 2.10).  Creating a
-column instead of overwriting one needs a *name* input rather than a picker;
-`NewSaQCFields` is still translated to a column picker, which also makes
-`renameField` unusable from the form (`new_name` offers the existing columns,
-and SaQC rejects a new name that already exists).
+Several parameters take a column *name*, not (only) a column of the input
+table: `target` (`SaQCColumns | NewSaQCFields | None`), `new_name` of
+`renameField` (`NewSaQCFields`) and `target` of `copyField`, `transferFlags`,
+`assignKNNScore`/`assignLOF`, `flagGeneric`, `processGeneric` and `rolling`.
+
+A column picker cannot express that: it only offers the columns of the input
+table, and SaQC *rejects* a `NewSaQCFields` value that already exists
+(`checkNewFields` in `saqc/lib/checking.py`).  So the two SaQC types get two
+inputs (`saqcgen/introspect.py::_field_specs`):
+
+* `SaQCFields`/`SaQCColumns` -> a column picker (`data_column`),
+* `NewSaQCFields` -> a text input with the shape check of a column name
+  (`saqcgen/params.py::_COLUMN_NAME_PATTERN`), because the name ends up as a
+  column of the output and as a keyword argument of the config line.
+
+A parameter annotated with both becomes a type selection, so `target` offers
+"Column Selection" (overwrite an existing column) or "New Column Name" (create
+one) -- and `renameField` is usable from the form again.  `json_to_saqc_config.py`
+tells the two apart by the value: a number is the 1-based index of a picked
+column, anything else is a name and is passed to SaQC unchanged
+(`_column_indices`).  Several columns *and* a new name still means one config row
+per column (see above), each writing to the same target -- `assignKNNScore` and
+`assignLOF` are the ones that take the field list in a single row instead
+(`handles_target`).
+
+A regular expression (`SaQCFields` accepts one, e.g. `".*_raw"`) is *not*
+reachable from the form: SaQC only expands a regex in the variable name of a
+config line (`saqc/parsing/reader.py`), and the wrapper always writes concrete
+column names there.
 
 ## Plots
 

@@ -22,12 +22,14 @@ from typing import Any, ForwardRef, get_origin, Mapping, Optional, Tuple
 
 __all__ = [
     "BOOLEAN",
+    "COLUMN_NAME",
     "FIELDS",
     "FILES",
     "FILENAME",
     "FLOAT",
     "INTEGER",
     "MAPPING",
+    "NEW_FIELDS",
     "OFFSET",
     "OFFSET_OR_TIMEDELTA",
     "OUTPUT_PATH",
@@ -47,6 +49,8 @@ __all__ = [
 # kinds of input widgets a SaQC type is mapped to
 # --------------------------------------------------------------------------
 FIELDS = "fields"
+#: the name of a column that does not exist yet (``NewSaQCFields``)
+NEW_FIELDS = "new_fields"
 FILES = "files"
 TEXT = "text"
 INTEGER = "integer"
@@ -65,6 +69,8 @@ OFFSET = "offset"
 TIMEDELTA = "timedelta"
 OFFSET_OR_TIMEDELTA = "offset_or_timedelta"
 FILENAME = "filename"
+#: the name of a column that SaQC creates (``NewSaQCFields``)
+COLUMN_NAME = "column_name"
 #: a flag name or a numeric flag value (``EXTERNAL_FLAG``)
 FLAG = "flag"
 
@@ -211,8 +217,17 @@ def parse_annotation(
     if text in aliases:
         return parse_annotation(annotation_to_string(aliases[text]), aliases)
 
-    if text in ("SaQCFields", "NewSaQCFields"):
+    if text == "SaQCFields":
+        # ``RootModel[Union[str, list[str]]]``: existing variable name(s) or a
+        # regular expression matching them
         return TypeSpec(FIELDS, text, multiple=True)
+
+    if text == "NewSaQCFields":
+        # ``RootModel[Union[str, list[str]]]``: string(s) that do *not* match an
+        # existing variable, i.e. the name of a column SaQC creates.  A column
+        # picker would only offer names that SaQC rejects, so this is a free
+        # text input.
+        return TypeSpec(NEW_FIELDS, text, validator=COLUMN_NAME)
 
     # a column name of the input table, used as a single variable
     if text == "SaQCColumns":
@@ -313,6 +328,8 @@ def _term(spec: TypeSpec) -> str:
     """The short, non technical part of the label (at most three words)."""
     if spec.kind == FIELDS:
         return "Column Selection"
+    if spec.kind == NEW_FIELDS:
+        return "New Column Name"
     if spec.kind == FILES:
         return "Input Table"
     if spec.kind == SELECT:

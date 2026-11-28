@@ -25,6 +25,9 @@ TEXT = "a_string"
 OFFSET = "1D"
 TIMEDELTA = "1d"
 
+#: value used for the name of a column that SaQC creates
+NEW_COLUMN = "new_column"
+
 
 def sample_values(
     spec: TypeSpec, name: str, default: Any = None
@@ -43,6 +46,8 @@ def sample_values(
         return default
     if spec.kind == typespec.FIELDS:
         return 1
+    if spec.kind == typespec.NEW_FIELDS:
+        return NEW_COLUMN
     if spec.kind == typespec.FILES:
         return "test1/data.csv"
     if spec.kind == typespec.TUPLE:
@@ -95,6 +100,8 @@ def _element_value(spec: TypeSpec) -> Any:
         return OFFSET
     if spec.kind == typespec.FIELDS:
         return 1
+    if spec.kind == typespec.NEW_FIELDS:
+        return NEW_COLUMN
     return NESTED_TEXT
 
 

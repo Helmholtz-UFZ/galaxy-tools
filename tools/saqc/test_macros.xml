@@ -675,8 +675,41 @@
           <conditional name="method_cond">
             <param name="method_select" value="transferFlags" />
             <param name="field" value="1" />
-            <param name="target" value="1" />
             <param name="overwrite" value="true" />
+            <conditional name="target_cond">
+              <param name="target_selector" value="type_0" />
+              <param name="target_column" value="1" />
+            </conditional>
+            <conditional name="squeeze_cond">
+              <param name="squeeze_selector" value="type_0" />
+              <param name="squeeze" value="1" />
+            </conditional>
+          </conditional>
+        </conditional>
+      </repeat>
+      <output name="config_out" ftype="txt">
+        <assert_contents>
+          <has_text text="transferFlags" />
+          <has_text text="overwrite=" />
+          <has_text text="target=" />
+          <has_text text="squeeze=" />
+        </assert_contents>
+      </output>
+    </test>
+    <test expect_num_outputs="2">
+      <param name="data" value="test1/data.csv" ftype="csv" />
+      <param name="run_test_mode" value="true" />
+      <repeat name="methods_repeat">
+        <conditional name="module_cond">
+          <param name="module_select" value="flagtools" />
+          <conditional name="method_cond">
+            <param name="method_select" value="transferFlags" />
+            <param name="field" value="1" />
+            <param name="overwrite" value="true" />
+            <conditional name="target_cond">
+              <param name="target_selector" value="type_1" />
+              <param name="target" value="new_column" />
+            </conditional>
             <conditional name="squeeze_cond">
               <param name="squeeze_selector" value="type_0" />
               <param name="squeeze" value="1" />
@@ -701,8 +734,11 @@
           <conditional name="method_cond">
             <param name="method_select" value="transferFlags" />
             <param name="field" value="1" />
-            <param name="target" value="1" />
             <param name="overwrite" value="true" />
+            <conditional name="target_cond">
+              <param name="target_selector" value="type_0" />
+              <param name="target_column" value="1" />
+            </conditional>
             <conditional name="squeeze_cond">
               <param name="squeeze_selector" value="type_1" />
               <param name="squeeze" value="true" />
@@ -714,6 +750,7 @@
         <assert_contents>
           <has_text text="transferFlags" />
           <has_text text="overwrite=" />
+          <has_text text="target=" />
           <has_text text="squeeze=" />
         </assert_contents>
       </output>
@@ -2188,12 +2225,53 @@
           <conditional name="method_cond">
             <param name="method_select" value="assignKNNScore" />
             <param name="field" value="1" />
-            <param name="target" value="1" />
             <param name="n" value="1" />
             <param name="func" value="sum" />
             <param name="min_periods" value="1" />
             <param name="algorithm" value="ball_tree" />
             <param name="p" value="1" />
+            <conditional name="target_cond">
+              <param name="target_selector" value="type_0" />
+              <param name="target_column" value="1" />
+            </conditional>
+            <conditional name="freq_cond">
+              <param name="freq_selector" value="type_0" />
+              <param name="freq" value="1" />
+            </conditional>
+          </conditional>
+        </conditional>
+      </repeat>
+      <output name="config_out" ftype="txt">
+        <assert_contents>
+          <has_text text="assignKNNScore" />
+          <has_text text="n=" />
+          <has_text text="func=" />
+          <has_text text="min_periods=" />
+          <has_text text="algorithm=" />
+          <has_text text="p=" />
+          <has_text text="target=" />
+          <has_text text="freq=" />
+        </assert_contents>
+      </output>
+    </test>
+    <test expect_num_outputs="2">
+      <param name="data" value="test1/data.csv" ftype="csv" />
+      <param name="run_test_mode" value="true" />
+      <repeat name="methods_repeat">
+        <conditional name="module_cond">
+          <param name="module_select" value="scores" />
+          <conditional name="method_cond">
+            <param name="method_select" value="assignKNNScore" />
+            <param name="field" value="1" />
+            <param name="n" value="1" />
+            <param name="func" value="sum" />
+            <param name="min_periods" value="1" />
+            <param name="algorithm" value="ball_tree" />
+            <param name="p" value="1" />
+            <conditional name="target_cond">
+              <param name="target_selector" value="type_1" />
+              <param name="target" value="new_column" />
+            </conditional>
             <conditional name="freq_cond">
               <param name="freq_selector" value="type_0" />
               <param name="freq" value="1" />
@@ -2222,12 +2300,15 @@
           <conditional name="method_cond">
             <param name="method_select" value="assignKNNScore" />
             <param name="field" value="1" />
-            <param name="target" value="1" />
             <param name="n" value="1" />
             <param name="func" value="sum" />
             <param name="min_periods" value="1" />
             <param name="algorithm" value="ball_tree" />
             <param name="p" value="1" />
+            <conditional name="target_cond">
+              <param name="target_selector" value="type_0" />
+              <param name="target_column" value="1" />
+            </conditional>
             <conditional name="freq_cond">
               <param name="freq_selector" value="type_1" />
               <param name="freq" value="1d" />
@@ -2243,6 +2324,7 @@
           <has_text text="min_periods=" />
           <has_text text="algorithm=" />
           <has_text text="p=" />
+          <has_text text="target=" />
           <has_text text="freq=" />
         </assert_contents>
       </output>
@@ -2256,11 +2338,50 @@
           <conditional name="method_cond">
             <param name="method_select" value="assignLOF" />
             <param name="field" value="1" />
-            <param name="target" value="1" />
             <param name="n" value="1" />
             <param name="min_periods" value="1" />
             <param name="algorithm" value="ball_tree" />
             <param name="p" value="1" />
+            <conditional name="target_cond">
+              <param name="target_selector" value="type_0" />
+              <param name="target_column" value="1" />
+            </conditional>
+            <conditional name="freq_cond">
+              <param name="freq_selector" value="type_0" />
+              <param name="freq" value="1" />
+            </conditional>
+          </conditional>
+        </conditional>
+      </repeat>
+      <output name="config_out" ftype="txt">
+        <assert_contents>
+          <has_text text="assignLOF" />
+          <has_text text="n=" />
+          <has_text text="min_periods=" />
+          <has_text text="algorithm=" />
+          <has_text text="p=" />
+          <has_text text="target=" />
+          <has_text text="freq=" />
+        </assert_contents>
+      </output>
+    </test>
+    <test expect_num_outputs="2">
+      <param name="data" value="test1/data.csv" ftype="csv" />
+      <param name="run_test_mode" value="true" />
+      <repeat name="methods_repeat">
+        <conditional name="module_cond">
+          <param name="module_select" value="scores" />
+          <conditional name="method_cond">
+            <param name="method_select" value="assignLOF" />
+            <param name="field" value="1" />
+            <param name="n" value="1" />
+            <param name="min_periods" value="1" />
+            <param name="algorithm" value="ball_tree" />
+            <param name="p" value="1" />
+            <conditional name="target_cond">
+              <param name="target_selector" value="type_1" />
+              <param name="target" value="new_column" />
+            </conditional>
             <conditional name="freq_cond">
               <param name="freq_selector" value="type_0" />
               <param name="freq" value="1" />
@@ -2288,11 +2409,14 @@
           <conditional name="method_cond">
             <param name="method_select" value="assignLOF" />
             <param name="field" value="1" />
-            <param name="target" value="1" />
             <param name="n" value="1" />
             <param name="min_periods" value="1" />
             <param name="algorithm" value="ball_tree" />
             <param name="p" value="1" />
+            <conditional name="target_cond">
+              <param name="target_selector" value="type_0" />
+              <param name="target_column" value="1" />
+            </conditional>
             <conditional name="freq_cond">
               <param name="freq_selector" value="type_1" />
               <param name="freq" value="1d" />
@@ -2307,6 +2431,7 @@
           <has_text text="min_periods=" />
           <has_text text="algorithm=" />
           <has_text text="p=" />
+          <has_text text="target=" />
           <has_text text="freq=" />
         </assert_contents>
       </output>
@@ -2414,8 +2539,36 @@
           <conditional name="method_cond">
             <param name="method_select" value="copyField" />
             <param name="field" value="1" />
-            <param name="target" value="1" />
             <param name="overwrite" value="true" />
+            <conditional name="target_cond">
+              <param name="target_selector" value="type_0" />
+              <param name="target_column" value="1" />
+            </conditional>
+          </conditional>
+        </conditional>
+      </repeat>
+      <output name="config_out" ftype="txt">
+        <assert_contents>
+          <has_text text="copyField" />
+          <has_text text="overwrite=" />
+          <has_text text="target=" />
+        </assert_contents>
+      </output>
+    </test>
+    <test expect_num_outputs="2">
+      <param name="data" value="test1/data.csv" ftype="csv" />
+      <param name="run_test_mode" value="true" />
+      <repeat name="methods_repeat">
+        <conditional name="module_cond">
+          <param name="module_select" value="tools" />
+          <conditional name="method_cond">
+            <param name="method_select" value="copyField" />
+            <param name="field" value="1" />
+            <param name="overwrite" value="true" />
+            <conditional name="target_cond">
+              <param name="target_selector" value="type_1" />
+              <param name="target" value="new_column" />
+            </conditional>
           </conditional>
         </conditional>
       </repeat>
@@ -2525,7 +2678,7 @@
           <conditional name="method_cond">
             <param name="method_select" value="renameField" />
             <param name="field" value="1" />
-            <param name="new_name" value="1" />
+            <param name="new_name" value="new_column" />
           </conditional>
         </conditional>
       </repeat>

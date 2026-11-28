@@ -49,6 +49,13 @@ Toxicity prediction and dose response curves
 Tools for data conversion and data wrangling
 - [**Excel to Tabular**](https://usegalaxy.eu/root?tool_id=toolshed.g2.bx.psu.edu/repos/ufz/xlsx2tsv/xlsx2tsv/0.2.0+galaxy0) with pandas
 
+### Metagenomics
+Tools to characterise 16S rRNA amplicon data and to install the reference data they need
+- [**HVRLocator**](https://toolshed.g2.bx.psu.edu/view/ufz/hvrlocator_fasta) with HVRLocator, predicts the hypervariable regions spanned by 16S ASVs
+- [**HVRLocator SRA**](https://toolshed.g2.bx.psu.edu/view/ufz/hvrlocator_sra) with HVRLocator, predicts the hypervariable regions spanned by public SRA runs
+- [**HVRLocator recalculate table**](https://toolshed.g2.bx.psu.edu/view/ufz/hvrlocator_table) with HVRLocator, recalculates the result table of an earlier run
+- [**HVRLocator E. coli 16S rRNA reference**](https://toolshed.g2.bx.psu.edu/view/ufz/data_manager_hvrlocator) with HVRLocator, data manager for the E. coli 16S rRNA reference and the primer prediction model
+
 ### Related Matherial
 #### OMERO
 - [Galaxy Training Matherial for the OMERO-suite](https://training.galaxyproject.org/training-material/topics/imaging/tutorials/omero-suite/tutorial.html)

@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<tables>
+    <!-- Reference data for the HVRLocator tools. The path column points at a
+         directory that contains the E. coli 16S rRNA reference (ecoli.fa) and the
+         Random Forest model for primer presence prediction (rf_model.pkl); the
+         wrappers append these fixed file names. Both files are distributed by
+         upstream HVRLocator (CC0-1.0) and are installed by
+         data_managers/data_manager_hvrlocator. -->
+    <table name="hvrlocator" comment_char="#" allow_duplicate_entries="False">
+        <columns>value, name, version, path</columns>
+        <file path="tool-data/hvrlocator.loc" />
+    </table>
+</tables>

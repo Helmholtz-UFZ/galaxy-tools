@@ -1,0 +1,28 @@
+categories:
+- Sequence Analysis
+- Metagenomics
+description: HVRLocator determines the hypervariable regions of the 16S rRNA gene that are spanned by ASVs or SRA runs.
+long_description: |
+  HVRLocator aligns 16S rRNA amplicon sequences to the full-length E. coli 16S rRNA
+  gene and reports which of the hypervariable regions V1-V9 they cover, for example to
+  select a primer pair for a target region. For SRA runs it additionally predicts
+  primer presence from the positional base qualities with a Random Forest model.
+name: hvrlocator
+owner: ufz
+homepage_url: https://github.com/fbcorrea/hvrlocator
+remote_repository_url: https://github.com/Helmholtz-UFZ/galaxy-tools/tree/main/tools/hvrlocator
+type: unrestricted
+auto_tool_repositories:
+  name_template: "{{ tool_id }}"
+  description_template: "Wrapper for the HVRLocator subcommand used by {{ tool_name }}."
+suite:
+  name: "suite_hvrlocator"
+  description: "HVRLocator: locate the 16S rRNA hypervariable regions spanned by ASVs or SRA runs."
+  long_description: |
+    HVRLocator aligns 16S rRNA amplicon sequences to the full-length E. coli 16S rRNA
+    gene and reports which of the hypervariable regions V1-V9 they cover, for example to
+    select a primer pair for a target region. For SRA runs it additionally predicts
+    primer presence from the positional base qualities with a Random Forest model.
+include:
+- tool-data/hvrlocator.loc.sample
+- tool_data_table_conf.xml.sample

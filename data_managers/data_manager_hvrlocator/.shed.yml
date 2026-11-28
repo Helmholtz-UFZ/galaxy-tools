@@ -1,0 +1,14 @@
+categories:
+- Data Managers
+description: Install the HVRLocator reference data (E. coli 16S rRNA reference and primer prediction model)
+long_description: |
+  HVRLocator aligns query sequences to the full-length E. coli 16S rRNA gene
+  (J01859.1) and predicts primer presence with a Random Forest model. This data
+  manager installs both files (ecoli.fa, rf_model.pkl) from the HVRLocator conda
+  package into the Galaxy data directory, so that all installed versions of the
+  reference data remain selectable in the HVRLocator tools.
+name: data_manager_hvrlocator
+owner: ufz
+remote_repository_url: https://github.com/Helmholtz-UFZ/galaxy-tools/tree/main/data_managers/data_manager_hvrlocator
+homepage_url: https://github.com/fbcorrea/hvrlocator
+type: unrestricted

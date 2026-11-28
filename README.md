@@ -49,6 +49,14 @@ Toxicity prediction and dose response curves
 Tools for data conversion and data wrangling
 - [**Excel to Tabular**](https://usegalaxy.eu/root?tool_id=toolshed.g2.bx.psu.edu/repos/ufz/xlsx2tsv/xlsx2tsv/0.2.0+galaxy0) with pandas
 
+### Geo Science
+Tools to prepare geometric models and meshes for simulations with [OpenGeoSys](https://www.opengeosys.org/)
+
+The [**OGS suite**](https://toolshed.g2.bx.psu.edu/view/ufz/suite_ogs) wraps the command line utilities of OpenGeoSys
+with almost 60 tools: it builds meshes from GIS, Gocad and FEFLOW data, edits and checks them, assigns and extracts
+material groups, boundary meshes and surfaces, converts the OGS result formats (PVD/XDMF, PVTU, VTK), and runs
+complete OGS simulations.
+
 ### Related Matherial
 #### OMERO
 - [Galaxy Training Matherial for the OMERO-suite](https://training.galaxyproject.org/training-material/topics/imaging/tutorials/omero-suite/tutorial.html)

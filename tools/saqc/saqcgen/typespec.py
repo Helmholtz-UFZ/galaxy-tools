@@ -327,9 +327,9 @@ def friendly_name(spec: TypeSpec) -> str:
 def _term(spec: TypeSpec) -> str:
     """The short, non technical part of the label (at most three words)."""
     if spec.kind == FIELDS:
-        return "Column Selection"
+        return "Existing Column"
     if spec.kind == NEW_FIELDS:
-        return "New Column Name"
+        return "New Column"
     if spec.kind == FILES:
         return "Input Table"
     if spec.kind == SELECT:

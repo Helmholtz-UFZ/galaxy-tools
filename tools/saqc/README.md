@@ -253,8 +253,9 @@ inputs (`saqcgen/introspect.py::_field_specs`):
   column of the output and as a keyword argument of the config line.
 
 A parameter annotated with both becomes a type selection, so `target` offers
-"Column Selection" (overwrite an existing column) or "New Column Name" (create
-one) -- and `renameField` is usable from the form again.  `json_to_saqc_config.py`
+"Existing Column" (overwrite an existing column, the default and the first
+option) or "New Column" (create one) -- and `renameField` is usable from the
+form again.  `json_to_saqc_config.py`
 tells the two apart by the value: a number is the 1-based index of a picked
 column, anything else is a name and is passed to SaQC unchanged
 (`_column_indices`).  Several columns *and* a new name still means one config row

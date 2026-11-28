@@ -31,7 +31,14 @@ __all__ = ["build", "input_name_for", "select_widget"]
 #: description of the "choose the input format" selector
 TYPE_SELECTOR_HELP = (
     "The parameter supports different input formats, you can choose which one "
-    "suites your application."
+    "suits your application."
+)
+
+#: description of the selector when its cases only differ in *which* column is
+#: named (an existing one or one that is created)
+COLUMN_SELECTOR_HELP = (
+    "The parameter accepts the name of a column of the input table or the name "
+    "of a column that is created. Choose which one suits your application."
 )
 
 #: appended to the help text of text parameters with a format restriction
@@ -237,7 +244,14 @@ def _type_selection(plan: ParamPlan, args: Dict[str, object]) -> Conditional:
         SelectParam(
             name=f"{base_name}_selector",
             label=f"Choose type for '{plan.label}'",
-            help=TYPE_SELECTOR_HELP,
+            help=(
+                COLUMN_SELECTOR_HELP
+                if all(
+                    spec.kind in (typespec.FIELDS, typespec.NEW_FIELDS)
+                    for spec in plan.specs
+                )
+                else TYPE_SELECTOR_HELP
+            ),
             options={
                 f"type_{index}": typespec.friendly_name(spec)
                 for index, spec in enumerate(plan.specs)

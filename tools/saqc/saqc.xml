@@ -114,7 +114,7 @@
             <when value="flagConstants">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="window_cond">
-                <param name="window_selector" type="select" label="Choose type for 'Size of the rolling window'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="window_selector" type="select" label="Choose type for 'Size of the rolling window'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Sampling Frequency (OffsetStr)</option>
                   <option value="type_1">Whole Number (int)</option>
                 </param>
@@ -146,7 +146,7 @@
             <when value="fitLowpassFilter">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="cutoff_cond">
-                <param name="cutoff_selector" type="select" label="Choose type for 'The cutoff-frequency'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="cutoff_selector" type="select" label="Choose type for 'The cutoff-frequency'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Decimal Number (float)</option>
                   <option value="type_1">Time Duration (FreqStr)</option>
                 </param>
@@ -177,7 +177,7 @@
             <when value="fitPolynomial">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="window_cond">
-                <param name="window_selector" type="select" label="Choose type for 'Extension of the fitting window'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="window_selector" type="select" label="Choose type for 'Extension of the fitting window'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Sampling Frequency (OffsetStr)</option>
                   <option value="type_1">Whole Number (int)</option>
                 </param>
@@ -353,7 +353,7 @@
             <when value="propagateFlags">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="window_cond">
-                <param name="window_selector" type="select" label="Choose type for 'Extension of the propagation'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="window_selector" type="select" label="Choose type for 'Extension of the propagation'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Sampling Frequency (OffsetStr)</option>
                   <option value="type_1">Whole Number (int)</option>
                 </param>
@@ -380,8 +380,8 @@
             <when value="setFlags">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="data_cond">
-                <param name="data_selector" type="select" label="Choose type for 'Flags schedule'" help="The parameter supports different input formats, you can choose which one suites your application.">
-                  <option value="type_0">Column Selection (SaQCColumns)</option>
+                <param name="data_selector" type="select" label="Choose type for 'Flags schedule'" help="The parameter supports different input formats, you can choose which one suits your application.">
+                  <option value="type_0">Existing Column (SaQCColumns)</option>
                   <option value="type_1">Plain Text List (list)</option>
                 </param>
                 <when value="type_0">
@@ -403,9 +403,9 @@
             <when value="transferFlags">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="target_cond">
-                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter supports different input formats, you can choose which one suites your application.">
-                  <option value="type_0">Column Selection (SaQCColumns)</option>
-                  <option value="type_1">New Column Name (NewSaQCFields)</option>
+                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter accepts the name of a column of the input table or the name of a column that is created. Choose which one suits your application.">
+                  <option value="type_0">Existing Column (SaQCColumns)</option>
+                  <option value="type_1">New Column (NewSaQCFields)</option>
                 </param>
                 <when value="type_0">
                   <param name="target_column" argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
@@ -418,7 +418,7 @@
                 </when>
               </conditional>
               <conditional name="squeeze_cond">
-                <param name="squeeze_selector" type="select" label="Choose type for 'Append history or aggregation'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="squeeze_selector" type="select" label="Choose type for 'Append history or aggregation'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Whole Number (int)</option>
                   <option value="type_1">Yes/No (bool)</option>
                 </param>
@@ -442,7 +442,7 @@
             <when value="align">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="freq_cond">
-                <param name="freq_selector" type="select" label="Choose type for 'New sampling rate'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="freq_selector" type="select" label="Choose type for 'New sampling rate'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Time Duration (FreqStr)</option>
                   <option value="type_1">Whole Number (int)</option>
                 </param>
@@ -466,7 +466,7 @@
               </param>
               <param argument="order" type="integer" value="2" label="Method order" help="Some methods need an order or degree specified additionally. (e.g., polynomial, spline). Ignored otherwise" min="0"/>
               <conditional name="tolerance_cond">
-                <param name="tolerance_selector" type="select" label="Choose type for 'Extends window width of interval validation by tolerance'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="tolerance_selector" type="select" label="Choose type for 'Extends window width of interval validation by tolerance'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Sampling Frequency (OffsetStr)</option>
                   <option value="type_1">Any Time Span (OffsetLike)</option>
                 </param>
@@ -486,7 +486,7 @@
             <when value="interpolateByRolling">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="window_cond">
-                <param name="window_selector" type="select" label="Choose type for 'Rolling window size'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="window_selector" type="select" label="Choose type for 'Rolling window size'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Sampling Frequency (OffsetStr)</option>
                   <option value="type_1">Whole Number (int)</option>
                 </param>
@@ -529,7 +529,7 @@
             <when value="flagByScatterLowpass">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="window_cond">
-                <param name="window_selector" type="select" label="Choose type for 'Scatter context size'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="window_selector" type="select" label="Choose type for 'Scatter context size'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Sampling Frequency (OffsetStr)</option>
                   <option value="type_1">Time Duration (pandas.Timedelta)</option>
                 </param>
@@ -553,7 +553,7 @@
                 <option value="mad">mad</option>
               </param>
               <conditional name="sub_window_cond">
-                <param name="sub_window_selector" type="select" label="Choose type for 'Size of partitions of the scatter context'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="sub_window_selector" type="select" label="Choose type for 'Size of partitions of the scatter context'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Sampling Frequency (OffsetStr)</option>
                   <option value="type_1">Time Duration (pandas.Timedelta)</option>
                 </param>
@@ -595,7 +595,7 @@
               </param>
               <param argument="pop_size" type="integer" value="100" label="Population Size to optimize with" help=""/>
               <conditional name="termination_cond">
-                <param name="termination_selector" type="select" label="Choose type for 'Determine Termination for the Optimisations'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="termination_selector" type="select" label="Choose type for 'Determine Termination for the Optimisations'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Two Values (tuple)</option>
                   <option value="type_1">Whole Number (int)</option>
                 </param>
@@ -630,7 +630,7 @@
             <when value="flagByStray">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="window_cond">
-                <param name="window_selector" type="select" label="Choose type for 'Window size for STRAY'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="window_selector" type="select" label="Choose type for 'Window size for STRAY'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Sampling Frequency (OffsetStr)</option>
                   <option value="type_1">Whole Number (int)</option>
                 </param>
@@ -655,7 +655,7 @@
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <param argument="n" type="integer" value="20" label="Nearest neighbors number" help="Number of nearest neighbors to be included into the LOF calculation. Defaults to &lt;code&gt;20&lt;/code&gt;, which is a value found to be suitable in the literature.&lt;br&gt;&lt;ul&gt;&lt;li&gt;&lt;code&gt;n&lt;/code&gt; determines the &quot;locality&quot; of an observation (its &lt;code&gt;n&lt;/code&gt; nearest neighbors) and sets the upper limit to the number of values in outlier clusters (i.e. consecutive outliers). Outlier clusters of size greater than &lt;code&gt;n&lt;/code&gt;/2 may not be detected reliably.&lt;/li&gt;&lt;li&gt;The larger &lt;code&gt;n&lt;/code&gt;, the lesser the algorithm's sensitivity to local outliers and small or singleton outliers points. Higher values greatly increase numerical costs&lt;/li&gt;&lt;/ul&gt;" min="0"/>
               <conditional name="thresh_cond">
-                <param name="thresh_selector" type="select" label="Choose type for 'Cutoff threshold'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="thresh_selector" type="select" label="Choose type for 'Cutoff threshold'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Choice (Literal)</option>
                   <option value="type_1">Decimal Number (float)</option>
                 </param>
@@ -689,7 +689,7 @@
               <param argument="tolerance" type="float" optional="true" label="Maximum difference between offset footpoints" help="Maximum allowed difference between the value preceding and succeeding an offset sequence to trigger flagging (condition 4)" min="0"/>
               <param argument="thresh" type="float" optional="true" label="Offsetting threshold" help="Minimum absolute difference between a value and its successors to consider the successors a possible anomalous offset sequence (condition 1). If None, this condition is ignored" min="0"/>
               <conditional name="thresh_relative_cond">
-                <param name="thresh_relative_selector" type="select" label="Choose type for 'Relative offsetting threshold'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="thresh_relative_selector" type="select" label="Choose type for 'Relative offsetting threshold'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Two Values (tuple)</option>
                   <option value="type_1">Decimal Number (float)</option>
                 </param>
@@ -725,7 +725,7 @@
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <param argument="n" type="integer" value="20" label="Neighborhood extension" help="Number of samples to include in the LOF neighborhood (the &lt;code&gt;n&lt;/code&gt; nearest neighbors)" min="0"/>
               <conditional name="thresh_cond">
-                <param name="thresh_selector" type="select" label="Choose type for 'Outlier-factor cutoff'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="thresh_selector" type="select" label="Choose type for 'Outlier-factor cutoff'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Choice (Literal)</option>
                   <option value="type_1">Decimal Number (float)</option>
                 </param>
@@ -740,7 +740,7 @@
               </conditional>
               <param argument="probability" type="float" optional="true" label="Outlier-probability cutoff" help="Values with probabilities greater than this threshold are flagged" min="0" max="1"/>
               <conditional name="corruption_cond">
-                <param name="corruption_selector" type="select" label="Choose type for 'Maximum portion of anomalous data'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="corruption_selector" type="select" label="Choose type for 'Maximum portion of anomalous data'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Decimal Number (float)</option>
                   <option value="type_1">Whole Number (int)</option>
                 </param>
@@ -759,7 +759,7 @@
               </param>
               <param argument="p" type="integer" value="1" label="Minkowski degree for NN metric" help="Degree of the Minkowski metric used for neighbor distance calculation (e.g., &lt;code&gt;1&lt;/code&gt; Manhattan, &lt;code&gt;2&lt;/code&gt; Euclidean)" min="0"/>
               <conditional name="density_cond">
-                <param name="density_selector" type="select" label="Choose type for 'Time-axis differential form'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="density_selector" type="select" label="Choose type for 'Time-axis differential form'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Choice (Literal)</option>
                   <option value="type_1">Decimal Number (float)</option>
                 </param>
@@ -787,7 +787,7 @@
                 <option value="modified">modified</option>
               </param>
               <conditional name="window_cond">
-                <param name="window_selector" type="select" label="Choose type for 'Size of the scoring window'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="window_selector" type="select" label="Choose type for 'Size of the scoring window'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Time Duration (FreqStr)</option>
                   <option value="type_1">Whole Number (int)</option>
                 </param>
@@ -820,7 +820,7 @@
             <when value="flagPlateau">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="min_length_cond">
-                <param name="min_length_selector" type="select" label="Choose type for 'Size threshold for offseted groups'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="min_length_selector" type="select" label="Choose type for 'Size threshold for offseted groups'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Whole Number (int)</option>
                   <option value="type_1">Sampling Frequency (OffsetStr)</option>
                 </param>
@@ -835,7 +835,7 @@
                 </when>
               </conditional>
               <conditional name="max_length_cond">
-                <param name="max_length_selector" type="select" label="Choose type for 'Size limit for offsetted groups'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="max_length_selector" type="select" label="Choose type for 'Size limit for offsetted groups'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Whole Number (int)</option>
                   <option value="type_1">Sampling Frequency (OffsetStr)</option>
                 </param>
@@ -850,7 +850,7 @@
               </conditional>
               <param argument="min_jump" type="float" optional="true" label="Offset (jump) threshold" help="Minimum difference a plateau must have from directly preceding and succeeding periods. If None, the minimum jump threshold is derived automatically from the median of local absolute differences in the vicinity of potential anomalies" min="0"/>
               <conditional name="granularity_cond">
-                <param name="granularity_selector" type="select" label="Choose type for 'Search precision'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="granularity_selector" type="select" label="Choose type for 'Search precision'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Whole Number (int)</option>
                   <option value="type_1">Sampling Frequency (OffsetStr)</option>
                 </param>
@@ -900,7 +900,7 @@
               </param>
               <param argument="drop" type="boolean" label="Drop field" help="Remove &lt;code&gt;field&lt;/code&gt; if &lt;code&gt;True&lt;/code&gt;" checked="false"/>
               <conditional name="squeeze_cond">
-                <param name="squeeze_selector" type="select" label="Choose type for 'Squash history'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="squeeze_selector" type="select" label="Choose type for 'Squash history'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Whole Number (int)</option>
                   <option value="type_1">Yes/No (bool)</option>
                 </param>
@@ -916,10 +916,10 @@
             <when value="reindex">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="index_cond">
-                <param name="index_selector" type="select" label="Choose type for 'New index'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="index_selector" type="select" label="Choose type for 'New index'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Time Duration (FreqStr)</option>
                   <option value="type_1">Timestamps (pandas.DatetimeIndex)</option>
-                  <option value="type_2">Column Selection (SaQCColumns)</option>
+                  <option value="type_2">Existing Column (SaQCColumns)</option>
                 </param>
                 <when value="type_0">
                   <param argument="index" type="text" label="New index" help="&lt;ul&gt;&lt;li&gt;If an &lt;code&gt;offset&lt;/code&gt; string: new index will range from start to end of the original index of &lt;code&gt;field&lt;/code&gt;, exhibting a uniform sampling rate of &lt;code&gt;idx&lt;/code&gt;&lt;/li&gt;&lt;li&gt;If a &lt;code&gt;str&lt;/code&gt; that matches a field present in the &lt;code&gt;SaQC&lt;/code&gt; object, that fields index will be used as new index of &lt;code&gt;field&lt;/code&gt;&lt;/li&gt;&lt;li&gt;If an &lt;code&gt;pandas.index&lt;/code&gt; object is passed, that will be the new index of &lt;code&gt;field&lt;/code&gt;&lt;/li&gt;&lt;/ul&gt; Format: a fixed time duration (no calendar logic), as understood by pandas.Timedelta. Examples: '1d', '2.5h', '30min', '1h30min', '1 day 2 hours', '00:00:30', 'P1D'. (No 'M' or 'Y').">
@@ -953,7 +953,7 @@
                 <option value="invert">invert</option>
               </param>
               <conditional name="tolerance_cond">
-                <param name="tolerance_selector" type="select" label="Choose type for 'Reindexing scope'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="tolerance_selector" type="select" label="Choose type for 'Reindexing scope'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Sampling Frequency (OffsetStr)</option>
                   <option value="type_1">Any Time Span (OffsetLike)</option>
                 </param>
@@ -969,7 +969,7 @@
                 </when>
               </conditional>
               <conditional name="data_aggregation_cond">
-                <param name="data_aggregation_selector" type="select" label="Choose type for 'Data aggregation function'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="data_aggregation_selector" type="select" label="Choose type for 'Data aggregation function'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Choice (Literal)</option>
                   <option value="type_1">Decimal Number (float)</option>
                 </param>
@@ -995,7 +995,7 @@
                 </when>
               </conditional>
               <conditional name="flags_aggregation_cond">
-                <param name="flags_aggregation_selector" type="select" label="Choose type for 'Flags Aggregation function'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="flags_aggregation_selector" type="select" label="Choose type for 'Flags Aggregation function'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Choice (Literal)</option>
                   <option value="type_1">Decimal Number (float)</option>
                 </param>
@@ -1050,7 +1050,7 @@
             <when value="calculatePolynomialResiduals">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="window_cond">
-                <param name="window_selector" type="select" label="Choose type for 'Extension of the fitting window'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="window_selector" type="select" label="Choose type for 'Extension of the fitting window'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Sampling Frequency (OffsetStr)</option>
                   <option value="type_1">Whole Number (int)</option>
                 </param>
@@ -1070,7 +1070,7 @@
             <when value="calculateRollingResiduals">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="window_cond">
-                <param name="window_selector" type="select" label="Choose type for 'Rolling window size'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="window_selector" type="select" label="Choose type for 'Rolling window size'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Sampling Frequency (OffsetStr)</option>
                   <option value="type_1">Whole Number (int)</option>
                 </param>
@@ -1115,9 +1115,9 @@
             <when value="assignKNNScore">
               <param argument="field" type="data_column" label="List of variables names to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="target_cond">
-                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter supports different input formats, you can choose which one suites your application.">
-                  <option value="type_0">Column Selection (SaQCColumns)</option>
-                  <option value="type_1">New Column Name (NewSaQCFields)</option>
+                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter accepts the name of a column of the input table or the name of a column that is created. Choose which one suits your application.">
+                  <option value="type_0">Existing Column (SaQCColumns)</option>
+                  <option value="type_1">New Column (NewSaQCFields)</option>
                 </param>
                 <when value="type_0">
                   <param name="target_column" argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
@@ -1146,7 +1146,7 @@
                 <option value="time">time</option>
               </param>
               <conditional name="freq_cond">
-                <param name="freq_selector" type="select" label="Choose type for 'Data partitioning size'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="freq_selector" type="select" label="Choose type for 'Data partitioning size'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Decimal Number (float)</option>
                   <option value="type_1">Time Duration (FreqStr)</option>
                 </param>
@@ -1172,9 +1172,9 @@
             <when value="assignLOF">
               <param argument="field" type="data_column" label="List of variables names to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="target_cond">
-                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter supports different input formats, you can choose which one suites your application.">
-                  <option value="type_0">Column Selection (SaQCColumns)</option>
-                  <option value="type_1">New Column Name (NewSaQCFields)</option>
+                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter accepts the name of a column of the input table or the name of a column that is created. Choose which one suits your application.">
+                  <option value="type_0">Existing Column (SaQCColumns)</option>
+                  <option value="type_1">New Column (NewSaQCFields)</option>
                 </param>
                 <when value="type_0">
                   <param name="target_column" argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
@@ -1188,7 +1188,7 @@
               </conditional>
               <param argument="n" type="integer" value="20" label="Number of nearest neighbors" help="Number of periods to be included into the LOF calculation. Defaults to &lt;code&gt;20&lt;/code&gt;, which is a value found to be suitable in the literature" min="0"/>
               <conditional name="freq_cond">
-                <param name="freq_selector" type="select" label="Choose type for 'Data partitioning frequency'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="freq_selector" type="select" label="Choose type for 'Data partitioning frequency'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Decimal Number (float)</option>
                   <option value="type_1">Time Duration (FreqStr)</option>
                 </param>
@@ -1222,7 +1222,7 @@
               </param>
               <param argument="p" type="integer" value="1" label="Distance metric degree" help="Degree of the metric (&quot;Minkowski&quot;), according to which distance to neighbors is determined. Most important values are:&lt;br&gt;&lt;ul&gt;&lt;li&gt;&lt;code&gt;1&lt;/code&gt; - Manhatten Metric&lt;/li&gt;&lt;li&gt;&lt;code&gt;2&lt;/code&gt; - Euclidian Metric&lt;/li&gt;&lt;/ul&gt;" min="0"/>
               <conditional name="density_cond">
-                <param name="density_selector" type="select" label="Choose type for 'Time-axis differential form'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="density_selector" type="select" label="Choose type for 'Time-axis differential form'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Choice (Literal)</option>
                   <option value="type_1">Decimal Number (float)</option>
                 </param>
@@ -1289,9 +1289,9 @@
             <when value="copyField">
               <param argument="field" type="data_column" label="Name of the input variable to process" help="" data_ref="data" multiple="true" use_header_names="true"/>
               <conditional name="target_cond">
-                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter supports different input formats, you can choose which one suites your application.">
-                  <option value="type_0">Column Selection (SaQCColumns)</option>
-                  <option value="type_1">New Column Name (NewSaQCFields)</option>
+                <param name="target_selector" type="select" label="Choose type for 'Name of the variable to which the results are written'" help="The parameter accepts the name of a column of the input table or the name of a column that is created. Choose which one suits your application.">
+                  <option value="type_0">Existing Column (SaQCColumns)</option>
+                  <option value="type_1">New Column (NewSaQCFields)</option>
                 </param>
                 <when value="type_0">
                   <param name="target_column" argument="target" type="data_column" label="Name of the variable to which the results are written" help="If the variable does not exist, it will be created. Defaults to &lt;code&gt;field&lt;/code&gt;" data_ref="data" multiple="true" use_header_names="true"/>
@@ -1319,7 +1319,7 @@
                 <option value="biplot">biplot: plotting first and second variable in field against each other in a scatter plot</option>
               </param>
               <conditional name="history_cond">
-                <param name="history_selector" type="select" label="Choose type for 'Plot flagging history'" help="The parameter supports different input formats, you can choose which one suites your application.">
+                <param name="history_selector" type="select" label="Choose type for 'Plot flagging history'" help="The parameter supports different input formats, you can choose which one suits your application.">
                   <option value="type_0">Choice (Literal)</option>
                   <option value="type_1">Plain Text List (list[str])</option>
                 </param>

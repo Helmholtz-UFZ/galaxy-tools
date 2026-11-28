@@ -239,6 +239,71 @@
                 </element>
             </output_collection>
         </test>
+        <!-- Several columns in one column picker.  SaQC's configuration reader
+             makes the target of a row its variable name
+             (saqc/parsing/reader.py: `if "field" in kws: kws["target"] =
+             self.field`), so a row can only ever address one target: a method
+             that is applied in place has to be called once per column.  The
+             wrapper splits such a selection into one row per column, and gives
+             every row its own plot file, so the two plots of the last step do
+             not overwrite each other. -->
+        <test expect_num_outputs="3">
+            <param name="data" value="data.csv" ftype="csv"/>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="outliers"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="flagRange"/>
+                        <param name="field" value="2,3"/>
+                        <param name="min" value="24.0"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="outliers"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="flagRange"/>
+                        <param name="field" value="2,3"/>
+                        <param name="max" value="108.0"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="tools"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="plot"/>
+                        <param name="field" value="2,3"/>
+                        <param name="mode" value="oneplot"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <output name="output" file="test4/out.csv" ftype="csv"/>
+            <output name="config_out" ftype="txt">
+                <assert_contents>
+                    <has_n_lines n="7"/>
+                    <has_line_matching expression='^sac254_raw; flagRange\(.*min=24\.0.*\)$'/>
+                    <has_line_matching expression='^level_raw; flagRange\(.*min=24\.0.*\)$'/>
+                    <has_line_matching expression='^sac254_raw; flagRange\(.*max=108\.0.*\)$'/>
+                    <has_line_matching expression='^level_raw; flagRange\(.*max=108\.0.*\)$'/>
+                    <has_line_matching expression='^sac254_raw; plot\(.*path="plot_1"\)$'/>
+                    <has_line_matching expression='^level_raw; plot\(.*path="plot_2"\)$'/>
+                </assert_contents>
+            </output>
+            <output_collection name="plots" type="list">
+                <element name="plot_1" ftype="png">
+                    <assert_contents>
+                        <has_text text="PNG"/>
+                    </assert_contents>
+                </element>
+                <element name="plot_2" ftype="png">
+                    <assert_contents>
+                        <has_text text="PNG"/>
+                    </assert_contents>
+                </element>
+            </output_collection>
+        </test>
     </tests>
 </xml>
 </macros>

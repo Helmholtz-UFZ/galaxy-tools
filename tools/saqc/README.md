@@ -201,6 +201,50 @@ back to `Column: 3`.  The attribute is inert in that case -- it costs nothing an
 starts working as soon as the picker refers to a single table (a Galaxy fix for
 the list case would be enough, the option values stay the same).
 
+### Several columns at once
+
+SaQC's column types are all `RootModel[Union[str, list[str]]]` -- `SaQCFields`
+("existing variable name(s) or regular expression matching them"),
+`NewSaQCFields` and `SaQCColumns` -- so every column picker of the tool is a
+multi-select (`multiple="true"`).  Whether that is also a list in the generated
+configuration depends on what SaQC can execute, and that is decided by
+`plan_rows` in `json_to_saqc_config.py`, because a row of a SaQC configuration
+file can only ever address one target:
+
+```python
+# saqc/parsing/reader.py
+if "field" in kws:
+    kws["target"] = self.field      # an explicit target is overwritten
+else:
+    kws["field"] = self.field       # the varname is the field
+```
+
+So a row's variable name is its target as soon as the row names a `field`, and
+two cases remain:
+
+* **One target for several fields** (a method that handles its own target, e.g.
+  `assignKNNScore`): one row, named after the target, with the fields as a list --
+  `kNN_scores; assignKNNScore(field=["level_z", "water_z", "sac_z"], freq="20D")`.
+  This is how `hydro_config.txt` uses it.
+* **Everything else** needs one row per column, because SaQC's register rejects a
+  multi field call whose target is a single name (`expected the same number of
+  'field' and 'target' values`).  In-place flagging of two columns is therefore
+  two rows: `sac254_raw; flagRange(min=24)` and `level_raw; flagRange(min=24)`.
+  A `plot` step gets one row and one `plot_<n>` file per column.
+
+A target *list* is paired with the fields (that is the `zip()` SaQC would do), so
+selecting two columns and two targets is again one row per pair.
+
+### `target` is a name, not only a column
+
+`target` is annotated `SaQCColumns | NewSaQCFields`: it can name a column that
+is created.  The picker only offers existing columns, so the overwrite path of
+SaQC is used (`target` is reported as deprecated by SaQC 2.10).  Creating a
+column instead of overwriting one needs a *name* input rather than a picker;
+`NewSaQCFields` is still translated to a column picker, which also makes
+`renameField` unusable from the form (`new_name` offers the existing columns,
+and SaQC rejects a new name that already exists).
+
 ## Plots
 
 A `tools.plot` step saves a figure into the working directory of the job, which

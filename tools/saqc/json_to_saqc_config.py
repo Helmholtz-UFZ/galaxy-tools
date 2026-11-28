@@ -4,7 +4,7 @@ import json
 import math
 import sys
 import traceback
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -67,9 +67,12 @@ def load_inputs() -> Tuple[Dict[str, Any], str]:
 
 def process_main_column(
     params_to_process: Dict[str, Any], primary_input_file: str, method_name: str
-) -> Tuple[str, Dict[str, Any]]:
+) -> Tuple[List[str], Dict[str, Any]]:
     """
     Finds, translates, and removes the main column ('field' or 'target').
+
+    A column picker of SaQC columns allows several columns (``SaQCFields`` and
+    ``SaQCColumns`` are both ``Union[str, list[str]]``), so a list is returned.
 
     Args:
         params_to_process: The parameter dictionary for this method.
@@ -77,10 +80,9 @@ def process_main_column(
         method_name: The current method name (for error logging).
 
     Returns:
-        Tuple[str, Dict[str, Any]]: (field_str, remaining_params)
+        Tuple[List[str], Dict[str, Any]]: (column names, remaining_params)
     """
     raw_field_val = None
-    field_str = "undefined_field"
 
     if "field" in params_to_process:
         raw_field_val = params_to_process.pop("field")
@@ -88,30 +90,71 @@ def process_main_column(
         raw_field_val = params_to_process.pop("target")
 
     if raw_field_val is None:
-        field_str = "no_field_applicable"
-    else:
-        try:
-            indices_from_galaxy = []
-            if isinstance(raw_field_val, list):
-                indices_from_galaxy = raw_field_val
-            else:
-                indices_from_galaxy = [raw_field_val]
+        return ["no_field_applicable"], params_to_process
 
-            column_names = []
-            for index_str in indices_from_galaxy:
-                index_int = int(index_str)
-                name = translateColumn(primary_input_file, index_int)
-                column_names.append(name)
-            field_str = ",".join(column_names)
+    try:
+        indices_from_galaxy = (
+            raw_field_val if isinstance(raw_field_val, list) else [raw_field_val]
+        )
+        column_names = [
+            translateColumn(primary_input_file, int(index_str))
+            for index_str in indices_from_galaxy
+        ]
+        if not column_names:
+            raise ValueError("no column was selected")
+        return column_names, params_to_process
 
-        except Exception as e:
-            sys.stderr.write(
-                f"FATAL: translateColumn failed for MAIN column of method '{method_name}' with index '{raw_field_val}'. Error: {e}\n"
-            )
-            traceback.print_exc(file=sys.stderr)
-            field_str = f"ERROR_CONVERSION_FAILED_{raw_field_val}"
+    except Exception as e:
+        sys.stderr.write(
+            f"FATAL: translateColumn failed for MAIN column of method '{method_name}' with index '{raw_field_val}'. Error: {e}\n"
+        )
+        traceback.print_exc(file=sys.stderr)
+        return [f"ERROR_CONVERSION_FAILED_{raw_field_val}"], params_to_process
 
-    return field_str, params_to_process
+
+def plan_rows(
+    field_names: List[str], target: Any
+) -> List[Tuple[str, Dict[str, Any], bool]]:
+    """
+    Decides the configuration rows a (possibly multi column) selection needs.
+
+    SaQC's configuration reader sets the target of a row to the row's variable
+    name whenever the row also names a ``field``
+    (``saqc/parsing/reader.py``: ``if "field" in kws: kws["target"] =
+    self.field``).  A row therefore always has exactly one target, which has
+    two consequences:
+
+    * a single target that covers several fields (a method that handles its
+      own target, e.g. ``assignKNNScore``) is one row: the variable name is the
+      target and the fields are passed as a list,
+    * everything else needs one row per field, because a *list* of targets
+      cannot be addressed from a row -- SaQC's register would reject a multi
+      field call whose target is a single name
+      (``expected the same number of 'field' and 'target' values``).
+
+    Returns:
+        List[Tuple[str, Dict[str, Any], bool]]: (varname, extra arguments,
+        whether the fields are passed as the ``field`` argument) per row.
+    """
+    if len(field_names) == 1:
+        extra = {} if target is None else {"target": target}
+        return [(field_names[0], extra, False)]
+
+    if isinstance(target, list):
+        if len(target) == len(field_names):
+            # one target per field: same as the zip() SaQC would do
+            return [(f, {"target": t}, False) for f, t in zip(field_names, target)]
+        sys.stderr.write(
+            f"WARNING: {len(field_names)} columns were selected but {len(target)} "
+            "targets; ignoring the targets.\n"
+        )
+        return [(f, {}, False) for f in field_names]
+
+    if target:
+        # one target for several fields: the row is named after the target
+        return [(target, {}, True)]
+
+    return [(f, {}, False) for f in field_names]
 
 
 #: suffix of the input of a column selection of a type selection
@@ -409,42 +452,56 @@ def main():
             method = params_to_process.pop("method_select", "unknown_method")
             method_str_for_error = method
 
-            if method == "plot":
-                plot_count += 1
-                params_to_process["path"] = f"{PLOT_PATH_PREFIX}_{plot_count}"
-
             if method == "calibratePipeline":
-                calibrated_count += 1
                 # log_config writes the optimized pipeline as a config file, which
                 # is the only way the result can leave a Galaxy run; log_pop would
                 # add a population dump per problem that nothing collects
                 params_to_process["log_config"] = True
                 params_to_process["log_pop"] = False
-                params_to_process["log_path"] = (
-                    f"{OPTIMIZED_CONFIG_PREFIX}_{calibrated_count}"
-                )
 
-            # Process the main column
-            field_str, params_to_process = process_main_column(
+            # Process the main column(s)
+            field_names, params_to_process = process_main_column(
                 params_to_process, primary_input_file, method
             )
-            field_str_for_error = field_str
+            field_str_for_error = ",".join(field_names)
 
             # Process remaining parameters (incl. secondary columns)
             saqc_args_dict = process_parameters(params_to_process, primary_input_file)
+            target = saqc_args_dict.pop("target", None)
 
-            # Format parameter strings for SaQC
-            param_strings_for_saqc_call = []
-            for k_saqc, v_saqc_raw in sorted(saqc_args_dict.items()):
-                v_str_repr = format_saqc_value(v_saqc_raw, k_saqc)
-                if v_str_repr is not None:
-                    param_strings_for_saqc_call.append(f"{k_saqc}={v_str_repr}")
+            for varname, extra_args, field_as_argument in plan_rows(
+                field_names, target
+            ):
+                # every row gets its own plot file / configuration folder, so
+                # several selected columns cannot overwrite each other
+                if method == "plot":
+                    plot_count += 1
+                    saqc_args_dict["path"] = f"{PLOT_PATH_PREFIX}_{plot_count}"
+                if method == "calibratePipeline":
+                    calibrated_count += 1
+                    saqc_args_dict["log_path"] = (
+                        f"{OPTIMIZED_CONFIG_PREFIX}_{calibrated_count}"
+                    )
 
-            # Print final config line
-            print(
-                f"{field_str}; {method}({', '.join(param_strings_for_saqc_call)})",
-                flush=True,
-            )
+                row_args = dict(saqc_args_dict)
+                row_args.update(extra_args)
+                if field_as_argument:
+                    # several fields, one target: the target is the row's
+                    # variable name, the fields are passed as a list
+                    row_args["field"] = field_names
+
+                # Format parameter strings for SaQC
+                param_strings_for_saqc_call = []
+                for k_saqc, v_saqc_raw in sorted(row_args.items()):
+                    v_str_repr = format_saqc_value(v_saqc_raw, k_saqc)
+                    if v_str_repr is not None:
+                        param_strings_for_saqc_call.append(f"{k_saqc}={v_str_repr}")
+
+                # Print final config line
+                print(
+                    f"{varname}; {method}({', '.join(param_strings_for_saqc_call)})",
+                    flush=True,
+                )
 
         except Exception as e:
             sys.stderr.write(

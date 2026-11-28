@@ -216,7 +216,9 @@ def parse_annotation(
 
     # a column name of the input table, used as a single variable
     if text == "SaQCColumns":
-        return TypeSpec(FIELDS, text)
+        # ``SaQCColumns`` is ``RootModel[Union[str, list[str]]]``: it names one
+        # or several existing variables, so several columns may be selected
+        return TypeSpec(FIELDS, text, multiple=True)
 
     if _STRING_LIST.fullmatch(text):
         return TypeSpec(TEXT, text, multiple=True)

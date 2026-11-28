@@ -52,10 +52,15 @@ Tools for data conversion and data wrangling
 ### Geo Science
 Tools to prepare geometric models and meshes for simulations with [OpenGeoSys](https://www.opengeosys.org/)
 
-The [**OGS suite**](https://toolshed.g2.bx.psu.edu/view/ufz/suite_ogs) wraps the command line utilities of OpenGeoSys
-with almost 60 tools: it builds meshes from GIS, Gocad and FEFLOW data, edits and checks them, assigns and extracts
-material groups, boundary meshes and surfaces, converts the OGS result formats (PVD/XDMF, PVTU, VTK), and runs
-complete OGS simulations.
+- The [**OGS suite**](https://toolshed.g2.bx.psu.edu/view/ufz/suite_ogs) wraps the command line utilities of OpenGeoSys
+  with almost 60 tools: it builds meshes from GIS, Gocad and FEFLOW data, edits and checks them, assigns and extracts
+  material groups, boundary meshes and surfaces, converts the OGS result formats (PVD/XDMF, PVTU, VTK), and runs
+  complete OGS simulations.
+
+- [**OGSTools suite**](https://toolshed.g2.bx.psu.edu/view/ufz/suite_ogs_tools) with [ogstools](https://gitlab.opengeosys.org/ogs/tools/ogstools):
+  - **msh2vtu** converts an OGS mesh (`.msh`) into VTU meshes, one for the bulk mesh and one per material group
+  - **yaml2vtu** meshes a geometric model described in a YAML file and converts it to VTU meshes
+  - **shp2msh** meshes the polygons of a shapefile and converts the resulting mesh to VTU
 
 ### Related Matherial
 #### OMERO

@@ -1,0 +1,17 @@
+categories:
+- Sequence Analysis
+- Metagenomics
+description: HVRLocator determines the hypervariable regions of the 16S rRNA gene that are spanned by ASVs.
+long_description: |
+  HVRLocator aligns 16S rRNA amplicon sequences to the full-length E. coli 16S rRNA
+  gene (GenBank J01859.1) and reports which of the hypervariable regions V1-V9 they
+  cover, for example to select a primer pair for a target region. The reference
+  sequence is bundled with the wrapper.
+name: hvrlocator
+owner: ufz
+homepage_url: https://github.com/fbcorrea/hvrlocator
+remote_repository_url: https://github.com/Helmholtz-UFZ/galaxy-tools/tree/main/tools/hvrlocator
+type: unrestricted
+auto_tool_repositories:
+  name_template: "{{ tool_id }}"
+  description_template: "Wrapper for the HVRLocator subcommand used by {{ tool_name }}."

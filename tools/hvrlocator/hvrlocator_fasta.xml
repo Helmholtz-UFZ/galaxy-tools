@@ -1,0 +1,129 @@
+<tool id="hvrlocator_fasta" name="HVRLocator" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
+    <description>predict the hypervariable regions spanned by 16S ASVs</description>
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="creator"/>
+    <expand macro="edam_topics"/>
+    <expand macro="edam_operations"/>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <expand macro="version_command"/>
+    <command detect_errors="exit_code"><![CDATA[
+#import os, re
+#set $sample_id = re.sub(r'[^\w.-]', '_', os.path.splitext(str($input.element_identifier or 'query'))[0])
+#if $alignment_mode.mode == "align"
+ln -s '$input' query.fa &&
+## --keeplength keeps the reference length and hence the coordinate system
+## that HVRLocator's hard coded hypervariable regions refer to
+mafft --thread \${GALAXY_SLOTS:-1} --6merpair --nuc --keeplength --addfragments query.fa '$__tool_directory__/ecoli_16S_rRNA_J01859.1.fa' > '${sample_id}.fa' &&
+#else
+ln -s '$input' '${sample_id}.fa' &&
+#end if
+hvrlocator fasta --fasta-file '${sample_id}.fa' --output-dir hvrlocator_out --threshold $threshold &&
+## HVRLocator reports a fatal problem as an 'Error' line in its result file and
+## still exits with status 0, so the wrapper turns that into a failed job
+if grep -q '^Error' hvrlocator_out/hvrlocator_output.txt; then cat hvrlocator_out/hvrlocator_output.txt >&2; exit 1; fi &&
+mv hvrlocator_out/hvrlocator_output.txt '$output'
+]]></command>
+    <inputs>
+        <param name="input" type="data" format="fasta" label="Amplicon sequencing variants (ASVs)"
+            help="16S rRNA amplicon sequences in FASTA format. All sequences of one dataset are treated as one sample; the dataset name is used as sample ID in the result table."/>
+        <conditional name="alignment_mode">
+            <param name="mode" type="select" label="Input sequences"
+                help="HVRLocator needs the query sequences to be aligned to the full-length E. coli 16S rRNA gene (J01859.1), because the alignment columns are interpreted as positions in that reference. The reference is bundled with this wrapper.">
+                <option value="align" selected="true">Unaligned ASVs (align to the reference with MAFFT)</option>
+                <option value="aligned">Alignment that already contains the reference</option>
+            </param>
+            <when value="align">
+            </when>
+            <when value="aligned">
+                <!-- no reference needed: for the fasta subcommand HVRLocator only
+                     checks that the file given with the ecoli option exists and
+                     then ignores it, because the positions are read from the
+                     alignment columns -->
+            </when>
+        </conditional>
+        <expand macro="threshold"/>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}: hypervariable regions"/>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="1">
+            <param name="input" value="asv_query.fa" ftype="fasta"/>
+            <param name="alignment_mode|mode" value="align"/>
+            <param name="threshold" value="0.6"/>
+            <output name="output" file="asv_query_result.tsv" compare="diff"/>
+        </test>
+        <test expect_num_outputs="1">
+            <param name="input" value="aligned_asvs.fa" ftype="fasta"/>
+            <param name="alignment_mode|mode" value="aligned"/>
+            <param name="threshold" value="0.6"/>
+            <output name="output" file="aligned_asvs_result.tsv" compare="diff"/>
+        </test>
+        <!-- a single sequence cannot be interpreted as an alignment: HVRLocator
+             reports "Error: Insufficient sequences", which the wrapper turns
+             into a failed job -->
+        <test expect_failure="true">
+            <param name="input" value="single_sequence.fa" ftype="fasta"/>
+            <param name="alignment_mode|mode" value="aligned"/>
+        </test>
+    </tests>
+    <help><![CDATA[
+**What it does**
+
+HVRLocator locates the hypervariable (HV) regions V1-V9 of the 16S rRNA gene that are
+spanned by a set of amplicon sequencing variants (ASVs). The positions of the ASVs are
+taken from an alignment to the full-length *E. coli* 16S rRNA gene and compared to the
+nine HV region boundaries hard coded in HVRLocator.
+
+Typical use cases are the selection of a primer pair that amplifies a region of interest,
+and the *a posteriori* classification of published ASVs by the region they cover.
+
+**Inputs**
+
+- *ASVs*: 16S rRNA amplicon sequences in FASTA format, all sequences of one dataset are
+  treated as one sample.
+- *Input sequences*: either unaligned ASVs, which are added to the reference with
+  ``mafft --6merpair --nuc --keeplength --addfragments`` (the reference length and
+  coordinate system are preserved), or an alignment that already contains the reference.
+- *Coverage threshold*: a HV region counts as covered if at least this fraction of its
+  length is spanned by the median alignment start and end.
+
+The reference is the GenBank record `J01859.1
+<https://www.ncbi.nlm.nih.gov/nuccore/J01859.1>`_ (*E. coli* 16S ribosomal RNA, complete
+sequence, 1541 nt), the same file that is distributed with HVRLocator and that its HV
+region boundaries refer to. It is bundled with this wrapper as
+``ecoli_16S_rRNA_J01859.1.fa``.
+
+**Output**
+
+A tabular file with one row per dataset:
+
+============================================ ====================================================
+Column                                       Description
+============================================ ====================================================
+``Sample_ID``                                dataset name
+``Primer_Presence``                          ``NA`` for FASTA input (primer prediction needs base qualities)
+``Score_Primer_Presence``                    ``NA`` for FASTA input (only available for SRA reads)
+``Min_Alignment_start``                      first aligned position of any query sequence
+``Max_Alignment_end``                        last aligned position of any query sequence
+``Average_Alignment_start``/``..._end``      mean alignment start/end
+``Median_Alignment_start``/``..._end``       median alignment start/end (used for the prediction)
+``Predicted_HV_region_start``/``..._end``    HV region the median start/end falls into
+``Coverage_based_HV_region_start``/``...``   first/last HV region covered above the threshold
+``Coverage_HV_region_start``/``..._end``     fraction of the start/end HV region that is covered
+``Warnings``                                 HV regions that are only partially covered
+``Cov_V1`` ... ``Cov_V9``                    fraction of each HV region that is covered
+============================================ ====================================================
+
+Coordinates are 0-based offsets in the aligned *E. coli* 16S rRNA reference, so a
+``Min_Alignment_start`` of 0 means the first base of the reference. The HV region
+boundaries are the ones hard coded in HVRLocator: V1 0-96, V2 97-299, V3 300-479,
+V4 480-811, V5 812-885, V6 886-1065, V7 1066-1180, V8 1181-1372, V9 1373-1600. Note that
+the window HVRLocator uses for V9 extends 59 bases beyond the 3' end of the 1541 nt
+reference, so the coverage reported for V9 is at most 0.74.
+    ]]></help>
+    <expand macro="citations"/>
+</tool>

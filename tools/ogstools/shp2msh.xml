@@ -8,15 +8,20 @@
     <expand macro="requirements" ogstools_version="@SHP2MSH_VERSION@"/>
     <expand macro="creator"/>
     <command detect_errors="exit_code"><![CDATA[
-        ## A shapefile is a set of files, the index may be missing.
-        export SHAPE_RESTORE_SHX=YES &&
         ## Galaxy keeps the components of a shapefile dataset under fixed names in
         ## the dataset's extra files directory; the dataset itself is just an index
-        ## file that GDAL cannot read.
-        shapefile='$input_shp.extra_files_path/shapefile.shp' &&
-        if [ ! -e "\$shapefile" ]; then echo "The input dataset contains no shapefile.shp component." >&2; exit 1; fi &&
+        ## file that GDAL cannot read. Meshing a copy keeps the tool working where
+        ## the dataset directory is read-only (e.g. when the job runs in a
+        ## container): GDAL rewrites the .shx index next to the .shp if it is
+        ## missing, which fails with "Error opening file ... for writing"
+        ## otherwise. Galaxy joins the lines of a command into a single shell line,
+        ## so the "if" block is separated by semicolons.
+        if [ ! -e '$input_shp.extra_files_path/shapefile.shp' ]; then echo "The input dataset contains no shapefile.shp component." >&2; exit 1; fi &&
+        mkdir -p shapefile &&
+        cp '$input_shp.extra_files_path'/shapefile.* shapefile/ &&
+        export SHAPE_RESTORE_SHX=YES &&
         shp2msh
-            --input "\$shapefile"
+            --input shapefile/shapefile.shp
             --output output.vtu
             #if str($cellsize) != ""
                 --cellsize $cellsize

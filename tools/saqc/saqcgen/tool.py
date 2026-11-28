@@ -50,10 +50,15 @@ TOOL_INPUT_NAMES = frozenset(
         "module_cond",
         "module_select",
         "no_modules_found",
+        "optional_parameters",
         "param_conf",
         "run_test_mode",
     }
 )
+
+#: name of the hidden input that tells the converter which parameters turn an
+#: empty value into ``None`` (see :func:`_optional_parameters`)
+OPTIONAL_PARAMETERS = "optional_parameters"
 
 #: the shell command of the tool
 COMMAND = """
@@ -127,6 +132,12 @@ def generate_tool(introspection: Introspection) -> str:
         )
     )
     inputs.append(HiddenParam(name="run_test_mode", value="false"))
+    inputs.append(
+        HiddenParam(
+            name=OPTIONAL_PARAMETERS,
+            value=",".join(_optional_parameters(_modules(introspection))),
+        )
+    )
 
     method_repeat = Repeat(
         name="methods_repeat", title="Methods (add multiple QC steps)"
@@ -152,6 +163,29 @@ def generate_tool(introspection: Introspection) -> str:
     _warn_about_input_names(introspection, modules)
     _add_outputs(tool)
     return _insert_top_level_elements(tool.export())
+
+
+def _optional_parameters(modules: List[_Module]) -> List[str]:
+    """The ``method.parameter`` entries the converter has to translate to None.
+
+    Galaxy submits an empty string for an untouched text input.  SaQC validates
+    the parameters it declares, so an empty string is only accepted where a
+    string is expected; for an optional number or duration it is an error:
+
+        tolerance.OffsetStr
+          Input should be a valid string [type=string_type, input_value=NaT
+
+    Which parameters these are is known here and nowhere else (the converter
+    only sees the values), so the list is written into the tool instead of being
+    duplicated in the converter.
+    """
+    entries: List[str] = []
+    for module in modules:
+        for method in module.methods:
+            for plan in module.introspection.parameters(method, module.obj):
+                if plan.empty_means_none:
+                    entries.append(f"{method.__name__}.{plan.name}")
+    return sorted(set(entries))
 
 
 def _insert_top_level_elements(xml: str) -> str:

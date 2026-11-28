@@ -43,12 +43,24 @@ from .typespec import (
     FLAG,
     FLOAT,
     INTEGER,
+    OFFSET,
+    OFFSET_OR_TIMEDELTA,
     parse_annotation,
     SELECT,
     split_union,
     TEXT,
+    TIMEDELTA,
     TypeSpec,
 )
+
+#: kinds whose input cannot represent "no value".  Galaxy submits the empty
+#: string for an untouched text input, which SaQC's type validation rejects for
+#: anything but a string, so the converter has to turn it into ``None``.
+EMPTY_MEANS_NONE_KINDS = frozenset({INTEGER, FLOAT})
+
+#: validators that make a text input reject the empty string: they all describe
+#: a duration, which SaQC parses with ``pd.Timedelta``/``to_offset``.
+EMPTY_MEANS_NONE_VALIDATORS = frozenset({TIMEDELTA, OFFSET_OR_TIMEDELTA, OFFSET})
 
 __all__ = [
     "HIDDEN_PARAMETERS",
@@ -158,6 +170,13 @@ def discover_aliases(*modules: Optional[ModuleType]) -> Dict[str, Any]:
     return aliases
 
 
+def _rejects_empty(spec: TypeSpec) -> bool:
+    """True when the input of ``spec`` cannot stand for "no value"."""
+    if spec.kind in EMPTY_MEANS_NONE_KINDS:
+        return True
+    return spec.validator in EMPTY_MEANS_NONE_VALIDATORS
+
+
 @dataclass(frozen=True)
 class ParamPlan:
     """How one method parameter is represented in the Galaxy tool."""
@@ -178,6 +197,16 @@ class ParamPlan:
     @property
     def has_type_selection(self) -> bool:
         return len(self.specs) > 1
+
+    @property
+    def empty_means_none(self) -> bool:
+        """True when an empty input has to become ``None`` instead of ``""``.
+
+        Only an optional parameter can be left empty, and only a parameter that
+        does not take a string can be left empty *without* meaning an empty
+        string: ``min_offset=""`` is not a duration, ``label=""`` is a label.
+        """
+        return self.optional and all(_rejects_empty(spec) for spec in self.specs)
 
 
 class Introspection:

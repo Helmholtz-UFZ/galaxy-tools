@@ -4,7 +4,7 @@ import json
 import math
 import sys
 import traceback
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Collection, Dict, FrozenSet, List, Optional, Tuple
 
 import numpy as np
 
@@ -187,11 +187,37 @@ COLUMN_SUFFIX = "_column"
 #: ask for that name: every plot step gets its own file, nothing is overwritten.
 PLOT_PATH_PREFIX = "plot"
 
+#: the hidden input that names the parameters whose empty value means "no value"
+#: (``align.tolerance``, ``resample.maxna``, ...).  Galaxy submits the empty
+#: string for an untouched text input, but SaQC validates the parameter it
+#: declares: ``align(tolerance="")`` is not a duration, it is a validation error
+#: (``tolerance.OffsetStr  Input should be a valid string [input_value=NaT]``).
+#: The generator knows which parameters these are and writes them into the tool,
+#: so the list cannot drift from the tool definition.
+OPTIONAL_PARAMETERS_INPUT = "optional_parameters"
+
 #: prefix of the folder a calibratePipeline step writes its logs into, the number of
 #: the step is appended.  ``SaQC.calibratePipeline`` insists on a *folder* to write
 #: to and dumps the optimized pipeline as ``config.csv`` into it; the folder is what
 #: the ``optimized_configs`` output collects, so no step can overwrite another.
 OPTIMIZED_CONFIG_PREFIX = "optisaqc"
+
+
+def empty_means_none(inputs: Dict[str, Any], method: str) -> FrozenSet[str]:
+    """
+    The parameters of ``method`` whose empty value the converter turns into None.
+
+    The tool carries the full list as ``"<method>.<parameter>"`` entries, so a
+    name that is optional for one method does not affect another method that
+    declares it as a string.
+    """
+    entries = inputs.get(OPTIONAL_PARAMETERS_INPUT) or ""
+    prefix = f"{method}."
+    return frozenset(
+        entry.replace(prefix, "", 1)
+        for entry in entries.split(",")
+        if entry.startswith(prefix)
+    )
 
 
 def saqc_parameter_name(input_name: str) -> str:
@@ -208,11 +234,17 @@ def saqc_parameter_name(input_name: str) -> str:
 
 
 def process_parameters(
-    params_to_process: Dict[str, Any], primary_input_file: str
+    params_to_process: Dict[str, Any],
+    primary_input_file: str,
+    empty_means_none: Collection[str] = frozenset(),
 ) -> Dict[str, Any]:
     """
     Processes remaining params: resolves conditionals, translates secondary
     columns (like 'target' or '*field*'), and handles 'None' values.
+
+    Args:
+        empty_means_none: names of the parameters for which an empty value has
+            to be passed on as ``None`` (see ``OPTIONAL_PARAMETERS_INPUT``).
     """
     saqc_args_dict = {}
 
@@ -269,15 +301,7 @@ def process_parameters(
         elif (
             isinstance(current_value_for_saqc, str)
             and current_value_for_saqc == ""
-            and actual_param_name_for_saqc
-            in [
-                "xscope",
-                "yscope",
-                "max_gap",
-                "min_periods",
-                "min_residuals",
-                "min_offset",
-            ]
+            and actual_param_name_for_saqc in empty_means_none
         ):
             saqc_args_dict[actual_param_name_for_saqc] = None
 
@@ -494,7 +518,11 @@ def main():
             field_str_for_error = ",".join(field_names)
 
             # Process remaining parameters (incl. secondary columns)
-            saqc_args_dict = process_parameters(params_to_process, primary_input_file)
+            saqc_args_dict = process_parameters(
+                params_to_process,
+                primary_input_file,
+                empty_means_none(params_from_galaxy, method),
+            )
             target = saqc_args_dict.pop("target", None)
 
             for varname, extra_args, field_as_argument in plan_rows(

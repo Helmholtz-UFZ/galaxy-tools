@@ -304,6 +304,54 @@
                 </element>
             </output_collection>
         </test>
+        <!-- DataRegularisation cookbook: the cookbook puts the regularised
+             series next to the original with `align(target=...)`, but `target`
+             is not a declared parameter of `align` (it arrives through
+             **kwargs, so the generator never sees it) and `field` can only
+             address columns of the input table, so a column SaQC created is not
+             selectable in a later step.  Copying the column first and aligning
+             it in place gives the same two columns, with the roles swapped:
+             `SoilMoisture_orig` keeps the untouched series, `SoilMoisture`
+             ends up on the 10 minute grid.  SaQC merges the two indexes, so
+             the output carries the timestamps of both series. -->
+        <test expect_num_outputs="2">
+            <param name="data" value="test5/SoilMoisture.csv" ftype="csv"/>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="tools"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="copyField"/>
+                        <param name="field" value="2"/>
+                        <conditional name="target_cond">
+                            <param name="target_selector" value="type_1"/>
+                            <param name="target" value="SoilMoisture_orig"/>
+                        </conditional>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="interpolation"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="align"/>
+                        <param name="field" value="2"/>
+                        <conditional name="freq_cond">
+                            <param name="freq_selector" value="type_0"/>
+                            <param name="freq" value="10min"/>
+                        </conditional>
+                        <param name="method" value="bshift"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <output name="output" file="test5/out.csv" ftype="csv"/>
+            <output name="config_out" ftype="txt">
+                <assert_contents>
+                    <has_n_lines n="3"/>
+                    <has_line_matching expression='^SoilMoisture; copyField\(.*target="SoilMoisture_orig".*\)$'/>
+                    <has_line_matching expression='^SoilMoisture; align\(.*freq="10min".*\)$'/>
+                </assert_contents>
+            </output>
+        </test>
     </tests>
 </xml>
 </macros>

@@ -27,6 +27,7 @@
   <inputs>
     <param argument="--data" type="data" label="Input table(s)" format="csv" multiple="true"/>
     <param name="run_test_mode" type="hidden" value="false" label=""/>
+    <param name="optional_parameters" type="hidden" value="align.tolerance,assignZScore.min_periods,assignZScore.window,concatFlags.freq,correctOffset.tolerance,flagByScatterLowpass.min_periods,flagByScatterLowpass.sub_thresh,flagByScatterLowpass.sub_window,flagByStray.window,flagByVariance.maxna,flagByVariance.maxna_group,flagOffset.thresh,flagOffset.tolerance,flagPlateau.granularity,flagPlateau.max_length,flagPlateau.min_jump,flagRange.max,flagRange.min,flagUniLOF.corruption,flagUniLOF.min_offset,flagUniLOF.probability,flagZScore.min_periods,flagZScore.min_residuals,flagZScore.window,plot.max_gap,plot.xscope,reindex.tolerance,resample.maxna,resample.maxna_group" label=""/>
     <repeat name="methods_repeat" title="Methods (add multiple QC steps)">
       <conditional name="module_cond">
         <param name="module_select" type="select" label="Select SaQC module">

@@ -86,21 +86,36 @@ the `.. doctest::` blocks of the method docstrings, both rendered on
   calibratePipeline test.
 * **The OutlierDetection cookbook runs through the form**, not through a config
   file: `flagUniLOF` on `sac254_raw` with the default cutoff, then with `1.3`
-  and `1.1`, then a plot — the last test of `macros.xml` (~5 s).  It is the one
-  cookbook whose steps are all expressible as form inputs; the others need a
-  `target=` that the method does not declare (DataRegularisation), a multi-column
-  selection (DriftDetection: SaQC itself rejects a multi-field
-  `flagDriftFromNorm` from a config file, because it needs one target per
-  field) or a lambda (ResidualOutlierDetection; the expression language offers no
-  rolling operator either).  When reproducing a
-  "defaulted" call, leave such a parameter *empty* instead of choosing the
-  literal the type selection offers first: `thresh='auto'` is a different
-  algorithm step than `thresh=None`.
+  and `1.1`, then a plot — the 4th test of `macros.xml` (~5 s).  When
+  reproducing a "defaulted" call, leave such a parameter *empty* instead of
+  choosing the literal the type selection offers first: `thresh='auto'` is a
+  different algorithm step than `thresh=None`.
+* **The DataRegularisation cookbook runs through the form too** (6th test), with
+  one twist.  Its narrative is `align('SoilMoisture', target='SoilMoisture_bshift',
+  freq='10min', method='bshift')` -- regularise into a *new* column and compare it
+  to the untouched one.  Two things stand in the way of doing it literally:
+  `target` is not a declared parameter of `align` (it arrives through
+  `**kwargs`, so the generator never sees it), and a `data_column` picker can
+  only offer the columns of the *input* dataset, so a column SaQC created cannot
+  be selected by a later step.  Copying first solves both: `copyField` declares
+  `target` (and offers the "New Column" case), so
+  `copyField('SoilMoisture', target='SoilMoisture_orig')` followed by the
+  in-place `align(freq='10min', method='bshift')` leaves the untouched series in
+  `SoilMoisture_orig` and the regularised one in `SoilMoisture` -- the same two
+  columns side by side, with the roles swapped.  SaQC merges the two indexes, so
+  the output carries the timestamps of both.
+* **What the other three cookbooks need** is out of reach: DriftDetection applies
+  one call to a *group* of variables (`flagDriftFromNorm`, `handles_target=False`,
+  which SaQC refuses to combine with a single-target config row), and
+  ResidualOutlierDetection needs a rolling mean, which neither a lambda (rejected
+  by the reader) nor the `func` expression language can express.  Calibrating
+  Pipelines is an interactive `flagByClick` session plus `calibratePipeline`; the
+  calibration half is the 2nd test of `macros.xml`.
 
-DataRegularisation is reachable in the form even though `align`/`resample` take
-`target` through `**kwargs`: `copyField` does declare it (and offers a "New
-Column" case), so copying the column first and aligning the copy in place gives
-the side-by-side layout the cookbook is about.
+Note on test numbers: `macros.xml` expands the generated tests first
+(`<expand macro="config_tests"/>`) and then the hand-written ones, so
+`planemo test --test_index N` counts the generated tests (84 of them) before the
+hand-written block, and the second tool's tests afterwards.
 
 **What cannot become config-file tests (limitation of SaQC, not of the
 wrapper):** the config reader of SaQC 2.10 accepts keyword arguments only and
@@ -179,6 +194,33 @@ block valid input sooner or later.  They are anchored and case insensitive and
 let SaQC report the precise pandas error.  Note that `FreqStr` is validated by
 SaQC with `pd.Timedelta` and not with `to_offset`, so it uses the timedelta
 pattern, unlike `OffsetStr`.
+
+## Left empty means "no value", not the empty string
+
+Galaxy submits the empty string for a text input nobody touched, and `""` is not
+the same as "not set" for SaQC: it validates the parameters it declares, so
+`align(tolerance="")` fails with
+
+```
+tolerance.OffsetStr
+  Input should be a valid string [type=string_type, input_value=NaT, input_type=NaTType]
+```
+
+`json_to_saqc_config.py` therefore passes `None` for an empty value, which makes
+SaQC fall back to the default of the parameter.  It cannot decide that on its
+own -- an empty `label=` *is* an empty string -- so the generator writes the list
+of affected parameters into the tool as a hidden input,
+`optional_parameters`, with one `method.parameter` entry per parameter that is
+optional and does not take a string (`align.tolerance`, `reindex.tolerance`,
+`resample.maxna`, `flagOffset.thresh`, `plot.max_gap`, ...).  The naming is what
+`ParamPlan.empty_means_none` (`saqcgen/introspect.py`) decides; the converter
+only looks up the method it is currently writing, so a name that is optional for
+one method does not affect another method that declares it as a string.
+
+Keeping the list in the tool rather than in the converter means it cannot drift
+from the tool definition, and the entry is per method, which matters for a name
+like `tolerance`: `align` and `reindex` take it as an optional duration,
+`correctOffset` takes it as a mandatory one.
 
 ## Special characters in the parameters
 

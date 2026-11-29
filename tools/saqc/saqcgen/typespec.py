@@ -24,7 +24,7 @@ __all__ = [
     "BOOLEAN",
     "COLUMN_NAME",
     "FIELDS",
-    "FILES",
+    "FILE",
     "FILENAME",
     "FLOAT",
     "INTEGER",
@@ -51,7 +51,8 @@ __all__ = [
 FIELDS = "fields"
 #: the name of a column that does not exist yet (``NewSaQCFields``)
 NEW_FIELDS = "new_fields"
-FILES = "files"
+#: a file the method reads (a dataset input), e.g. a SaQC configuration file
+FILE = "file"
 TEXT = "text"
 INTEGER = "integer"
 FLOAT = "float"
@@ -153,6 +154,8 @@ class TypeSpec:
     #: True for a union of plain values, which is entered as free text
     #: (e.g. ``EXTERNAL_FLAG``: a flag name or a flag value)
     plain_value: bool = False
+    #: for the ``FILE`` kind: the Galaxy datatype(s) the input accepts
+    data_format: Optional[str] = None
 
 
 def annotation_to_string(annotation: Any) -> str:
@@ -330,8 +333,8 @@ def _term(spec: TypeSpec) -> str:
         return "Existing Column"
     if spec.kind == NEW_FIELDS:
         return "New Column"
-    if spec.kind == FILES:
-        return "Input Table"
+    if spec.kind == FILE:
+        return "Input File"
     if spec.kind == SELECT:
         return "Choice"
     if spec.kind == INTEGER:

@@ -2,6 +2,8 @@
 
 import json
 import math
+import os
+import re
 import sys
 import traceback
 from typing import Any, Collection, Dict, FrozenSet, List, Optional, Tuple
@@ -202,6 +204,14 @@ OPTIONAL_PARAMETERS_INPUT = "optional_parameters"
 #: the ``optimized_configs`` output collects, so no step can overwrite another.
 OPTIMIZED_CONFIG_PREFIX = "optisaqc"
 
+#: the method that applies a configuration file.  SaQC's ``applyConfig`` renames
+#: the data column to the name the file is written in and executes the file's
+#: steps on it.  The wrapper writes those steps instead of the call: the tool
+#: runs with the default ``--scheme simple``, which turns the flag column into a
+#: string series, and ``applyConfig`` rejects that
+#: (``ValueError: dtype must be float or categorical``).
+APPLY_CONFIG_METHOD = "applyConfig"
+
 
 def empty_means_none(inputs: Dict[str, Any], method: str) -> FrozenSet[str]:
     """
@@ -349,6 +359,98 @@ def process_parameters(
             saqc_args_dict[actual_param_name_for_saqc] = current_value_for_saqc
 
     return saqc_args_dict
+
+
+def unwrap_dataset(value: Any) -> Any:
+    """
+    The path of a Galaxy dataset parameter.
+
+    The tool asks Galaxy for ``data_style="staging_path_and_source_path"``, so
+    a data parameter arrives as a dictionary (``staging_path``,
+    ``source_path``, ``element_identifier``, ...), while the tests of the tool
+    pass the bare path of the data set.
+    """
+    if isinstance(value, dict):
+        return value.get("source_path") or value.get("path")
+    return value
+
+
+def dataset_name(value: Any) -> str:
+    """
+    The name of a Galaxy data set, for a message that names the file.
+
+    A Galaxy run only sees the file of the data set (``dataset_<uuid>.dat``), so
+    the name the data set has in the history is the more readable one.
+    """
+    if isinstance(value, dict) and value.get("element_identifier"):
+        return value["element_identifier"]
+    return os.path.basename(unwrap_dataset(value) or "")
+
+
+def config_steps(path: str) -> List[Tuple[str, str]]:
+    """
+    The ``(varname, test)`` rows of a SaQC configuration file.
+
+    SaQC's reader takes the first row it reads as the header of the table and
+    ignores everything behind a ``#`` (``saqc/parsing/reader.py:_readLines``),
+    so a file whose first line is not a header silently loses its first step.
+    The same rules are applied here: the first row is discarded and comment or
+    empty lines are skipped.
+    """
+    steps: List[Tuple[str, str]] = []
+    with open(path, encoding="utf-8") as handle:
+        for number, line in enumerate(handle, start=1):
+            row = line.split("#", 1)[0].strip()
+            if not row:
+                continue
+            parts = [part.strip() for part in row.split(";")]
+            if len(parts) != 2:
+                raise ValueError(
+                    f"{path}:{number}: a configuration row needs exactly two "
+                    f"columns (variable and tests), but {len(parts)} were found"
+                )
+            steps.append((parts[0], parts[1]))
+    if len(steps) < 2:
+        raise ValueError(f"'{path}' holds no configuration step")
+    return steps[1:]
+
+
+def rename_column(text: str, old: str, new: str) -> str:
+    """
+    Replace the variable ``old`` in one row of a configuration by ``new``.
+
+    Only whole names are replaced: the names a calibrated configuration derives
+    from the field it was fitted for (``<field>__TEMP_0``) are created by the
+    configuration itself and keep their name -- ``SaQC.applyConfig`` renames the
+    data column and nothing else.
+    """
+    if not old or old == new:
+        return text
+    return re.sub(rf"(?<![\w.]){re.escape(old)}(?![\w.])", lambda _: new, text)
+
+
+def print_applied_config(dataset: Any, column: str) -> None:
+    """
+    Write the steps of the configuration file ``dataset`` for ``column``.
+
+    The file is bound to the variable it was written for: a configuration that
+    ``calibratePipeline`` optimised is written for a random ``VAR<uuid>`` name.
+    Applying it to a column means rewriting that name, which is what SaQC's
+    ``applyConfig`` does internally when it renames the column.
+    """
+    path = unwrap_dataset(dataset)
+    steps = config_steps(path)
+    focus = steps[0][0]
+    print(
+        f'# {APPLY_CONFIG_METHOD}: {dataset_name(dataset)} as "{column}"',
+        flush=True,
+    )
+    for varname, test in steps:
+        print(
+            f"{rename_column(varname, focus, column)}; "
+            f"{rename_column(test, focus, column)}",
+            flush=True,
+        )
 
 
 def format_flag_value(value: str) -> Optional[str]:
@@ -545,6 +647,15 @@ def main():
                     # several fields, one target: the target is the row's
                     # variable name, the fields are passed as a list
                     row_args["field"] = field_names
+
+                if method == APPLY_CONFIG_METHOD:
+                    print_applied_config(row_args.pop("path"), varname)
+                    for k_saqc in sorted(row_args):
+                        sys.stderr.write(
+                            f"Warning: '{k_saqc}' is not supported by "
+                            f"{APPLY_CONFIG_METHOD} in the wrapper and is ignored\n"
+                        )
+                    continue
 
                 # Format parameter strings for SaQC
                 param_strings_for_saqc_call = []

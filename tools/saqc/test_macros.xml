@@ -440,28 +440,6 @@
         <conditional name="module_cond">
           <param name="module_select" value="flagtools" />
           <conditional name="method_cond">
-            <param name="method_select" value="andGroup" />
-            <param name="field" value="1" />
-            <param name="group" value="test1/data.csv" />
-            <param name="target" value="1" />
-            <param name="flag" value="255.0" />
-          </conditional>
-        </conditional>
-      </repeat>
-      <output name="config_out" ftype="txt">
-        <assert_contents>
-          <has_text text="andGroup" />
-          <has_text text="flag=" />
-        </assert_contents>
-      </output>
-    </test>
-    <test expect_num_outputs="2">
-      <param name="data" value="test1/data.csv" ftype="csv" />
-      <param name="run_test_mode" value="true" />
-      <repeat name="methods_repeat">
-        <conditional name="module_cond">
-          <param name="module_select" value="flagtools" />
-          <conditional name="method_cond">
             <param name="method_select" value="clearFlags" />
             <param name="field" value="1" />
           </conditional>
@@ -527,28 +505,6 @@
       <output name="config_out" ftype="txt">
         <assert_contents>
           <has_text text="forceFlags" />
-          <has_text text="flag=" />
-        </assert_contents>
-      </output>
-    </test>
-    <test expect_num_outputs="2">
-      <param name="data" value="test1/data.csv" ftype="csv" />
-      <param name="run_test_mode" value="true" />
-      <repeat name="methods_repeat">
-        <conditional name="module_cond">
-          <param name="module_select" value="flagtools" />
-          <conditional name="method_cond">
-            <param name="method_select" value="orGroup" />
-            <param name="field" value="1" />
-            <param name="group" value="test1/data.csv" />
-            <param name="target" value="1" />
-            <param name="flag" value="255.0" />
-          </conditional>
-        </conditional>
-      </repeat>
-      <output name="config_out" ftype="txt">
-        <assert_contents>
-          <has_text text="orGroup" />
           <has_text text="flag=" />
         </assert_contents>
       </output>
@@ -1030,6 +986,25 @@
           <has_text text="flag=" />
           <has_text text="window=" />
           <has_text text="sub_window=" />
+        </assert_contents>
+      </output>
+    </test>
+    <test expect_num_outputs="2">
+      <param name="data" value="test1/data.csv" ftype="csv" />
+      <param name="run_test_mode" value="true" />
+      <repeat name="methods_repeat">
+        <conditional name="module_cond">
+          <param name="module_select" value="optisaqc" />
+          <conditional name="method_cond">
+            <param name="method_select" value="applyConfig" />
+            <param name="field" value="1" />
+            <param name="path" value="applyconfig/generated_config.csv" />
+          </conditional>
+        </conditional>
+      </repeat>
+      <output name="config_out" ftype="txt">
+        <assert_contents>
+          <has_text text="applyConfig" />
         </assert_contents>
       </output>
     </test>

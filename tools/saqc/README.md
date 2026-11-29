@@ -114,7 +114,7 @@ the `.. doctest::` blocks of the method docstrings, both rendered on
 
 Note on test numbers: `macros.xml` expands the generated tests first
 (`<expand macro="config_tests"/>`) and then the hand-written ones, so
-`planemo test --test_index N` counts the generated tests (84 of them) before the
+`planemo test --test_index N` counts the generated tests (83 of them) before the
 hand-written block, and the second tool's tests afterwards.
 
 **What cannot become config-file tests (limitation of SaQC, not of the
@@ -130,7 +130,11 @@ through the Python API.  The same applies to the free-text `func` fields of the
 GUI tool: a user has to write a named call such as `zScore(x)`, not a `lambda`.
 A method with a *mandatory* callable parameter is not in the tool at all
 (`processGeneric`, `flagGeneric`, `rolling`), because no form input can express
-it.
+it.  The same holds for a method that takes a *`SaQC` object*: `andGroup` and
+`orGroup` combine the flags of several pipelines, and a config row always
+belongs to one of them, so both are gone from the tool (a former hand-written
+test of `orGroup` passed only because its `group` parameter never reached the
+configuration file).
 
 ## Updating to a new SaQC release
 
@@ -368,6 +372,43 @@ steps, and SaQC labels a call after the method name unless a `label` is given,
 so `["flagRange"]` refers to a preceding `flagRange` step.  Both parameters are
 single line text fields that take a list in the syntax of the SaQC configuration
 file (see *Validators of the text inputs*).
+
+## Round trip: a configuration written by one step, read by another
+
+`optisaqc.applyConfig` takes a config file and runs it against a field, so the
+file `calibratePipeline` writes can be fed back into the tool.  Two things are
+needed to make it reachable:
+
+* The `self` of `applyConfig` carries no `SaQC` annotation (the method is
+decorated with `@flagging()`), so the type based discovery of `introspect.py`
+skips it.  `EXTRA_METHODS` names it explicitly, and `FILE_PARAMETERS` declares
+its `path` parameter as a file of the given datatypes, which `params._file`
+turns into a `data` input.  `name` stays hidden: it registers the config as a
+method of the in-memory `SaQC` object, which no later Galaxy job could call.
+* Galaxy leaves `data` parameters out of the dump of `<configfiles><inputs/>`
+(`wrapped_json.py` returns `SKIP_INPUT` for `data_style=None`), so the tool asks
+for `data_style="staging_path_and_source_path"`.  The path of a data set in a
+Galaxy job is `dataset_<uuid>.dat`, so the `element_identifier` of that dump is
+the only readable name for the file, and it is what the converter quotes in the
+comment of the applied config.
+
+The wrapper does **not** emit an `applyConfig(path=...)` row: the converter
+reads the file and writes its steps into the generated configuration (see
+`print_applied_config`), prefixed with a `# applyConfig: <file> as "<field>"`
+comment.  This keeps `config_out` a standalone runnable config, and it avoids the
+data type trap of `SaQC.applyConfig`, which runs the file with the default
+`scheme='simple'` and then feeds a *string* flag series to the next step.
+Inlining means renaming the file's variable to the selected column, which is
+what `applyConfig` does internally: the first row of the file names the variable
+the config was written for, and a config from `calibratePipeline` names it
+`VAR<uuid>`.  Only whole names are rewritten, so the names a calibrated config
+derives from its field (`<field>__TEMP_0`, `<field>__TEMP_0_M_0`) keep theirs.
+
+Three tests in `macros.xml` cover the path: the `config_out` of a `flagRange`
+step applied to the same data, a `calibratePipeline` artefact applied to the
+data it was fitted for, and a lowpass artefact whose derived field names are
+asserted.  Their input files are committed (`test-data/applyconfig/`), because
+the point of the tests is that the tool reads what it wrote.
 
 ## Help texts
 

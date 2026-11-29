@@ -19,7 +19,17 @@ from .introspect import Introspection, ParamPlan, saqc_parameter_name
 __all__ = ["generate_test_macros"]
 
 #: parameters that are not written into the configuration file
-_UNASSERTED_PARAMETERS = frozenset({"field", "target", "group", "method_select"})
+_UNASSERTED_PARAMETERS = frozenset(
+    {
+        "field",
+        "group",
+        # a dataset input: its content is expanded into the configuration
+        # (``applyConfig``), the input name never shows up in it
+        "path",
+        "method_select",
+        "target",
+    }
+)
 
 #: names of the elements of a nested input, they are not configuration keys
 _NESTED_SUFFIXES = ("_pos0", "_pos1", "_min", "_max", "_start", "_end")

@@ -381,13 +381,14 @@ def _fields(spec: TypeSpec, name: str, args: Dict[str, object], optional: bool):
     return SelectParam(**_arguments(name, args))
 
 
-def _files(spec: TypeSpec, name: str, args: Dict[str, object], optional: bool):
+def _file(spec: TypeSpec, name: str, args: Dict[str, object], optional: bool):
     args = dict(args)
-    args.pop("value", None)
-    # a dataset input has no command line argument of its own
+    # a dataset input has no command line argument of its own, and its value
+    # (the staged path) is written by Galaxy, not by a default
     args.pop("argument", None)
     args.pop("name", None)
-    return DataParam(name=name, format="csv", multiple=True, **args)
+    args.pop("value", None)
+    return DataParam(name=name, format=spec.data_format or "txt", **args)
 
 
 def _ranges(spec: TypeSpec, name: str, args: Dict[str, object], optional: bool):
@@ -488,10 +489,12 @@ _BUILDERS: Dict[str, Callable] = {
     typespec.BOOLEAN: _boolean,
     typespec.SELECT: _select,
     typespec.FIELDS: _fields,
+    # a file the method reads (``applyConfig``): a dataset input, so the file has
+    # to be uploaded instead of being named by a path in the working directory
+    typespec.FILE: _file,
     # ``NewSaQCFields`` is a name that does not exist yet: a text input with the
     # shape check of a column name, not a picker of existing columns
     typespec.NEW_FIELDS: _text,
-    typespec.FILES: _files,
     typespec.RANGES: _ranges,
     typespec.MAPPING: _mapping,
     typespec.TUPLE: _tuple,

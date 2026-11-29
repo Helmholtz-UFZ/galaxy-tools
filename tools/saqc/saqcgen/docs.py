@@ -366,11 +366,18 @@ def see_also_list(text: str) -> str:
 
 
 def short_description(docstring: Optional[str]) -> str:
-    """First line of a docstring, used as the tool selection entry."""
+    """First sentence of a docstring, used as the tool selection entry.
+
+    The first *line* of a docstring is usually the whole summary, but some are
+    wrapped (``applyConfig``), so the first sentence of the header paragraph is
+    taken instead.
+    """
     if not docstring:
         return ""
-    first_line = strip_rst_roles(docstring).splitlines()[0]
-    return first_line.strip(" .,")
+    header = split_sections(strip_rst_roles(docstring)).get("", "")
+    text = " ".join(line.strip() for line in header.splitlines() if line.strip())
+    sentence = re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0]
+    return sentence.strip(" .,")
 
 
 def header_is_deprecated(docstring: Optional[str]) -> bool:

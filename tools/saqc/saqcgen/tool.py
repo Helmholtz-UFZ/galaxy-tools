@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List
 
 from galaxyxml.tool import Tool
 from galaxyxml.tool.parameters import (
@@ -123,7 +123,13 @@ def generate_tool(introspection: Introspection) -> str:
     )
 
     tool.configfiles = Configfiles()
-    tool.configfiles.append(ConfigfileDefaultInputs(name="param_conf"))
+    param_conf = ConfigfileDefaultInputs(name="param_conf")
+    # a data parameter is left out of the parameter dump unless Galaxy is asked
+    # for its paths (galaxy.tools.parameters.wrapped_json: a data input yields
+    # SKIP_INPUT for data_style=None), and `applyConfig` needs the path of its
+    # configuration file.
+    param_conf.node.attrib["data_style"] = "staging_path_and_source_path"
+    tool.configfiles.append(param_conf)
 
     inputs = tool.inputs = Inputs()
     inputs.append(
@@ -260,11 +266,15 @@ def _modules(introspection: Introspection) -> List[_Module]:
     for module_name, module_obj in introspection.modules():
         if introspection.is_deprecated(module_obj):
             continue
-        methods = [
-            method
-            for method in introspection.methods(module_obj)
-            if introspection.skip_reason(method, module_obj) is None
-        ]
+        methods: List[Callable] = []
+        for method in introspection.methods(module_obj):
+            reason = introspection.skip_reason(method, module_obj)
+            if reason is None:
+                methods.append(method)
+            else:
+                logger.info(
+                    "(%s): not offering '%s': %s", module_name, method.__name__, reason
+                )
         if methods:
             modules.append(_Module(module_name, module_obj, methods, introspection))
     return modules

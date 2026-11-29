@@ -28,6 +28,11 @@ TIMEDELTA = "1d"
 #: value used for the name of a column that SaQC creates
 NEW_COLUMN = "new_column"
 
+#: value used for a file parameter: the configuration file that the tool itself
+#: writes (a ``flagRange`` step on ``applyconfig/data.csv``), so a test of
+#: ``applyConfig`` consumes a configuration of the same tool
+CONFIG_FILE = "applyconfig/generated_config.csv"
+
 
 def sample_values(
     spec: TypeSpec, name: str, default: Any = None
@@ -48,8 +53,8 @@ def sample_values(
         return 1
     if spec.kind == typespec.NEW_FIELDS:
         return NEW_COLUMN
-    if spec.kind == typespec.FILES:
-        return "test1/data.csv"
+    if spec.kind == typespec.FILE:
+        return CONFIG_FILE
     if spec.kind == typespec.TUPLE:
         elements = spec.inner[:2] or (TypeSpec(typespec.TEXT, "str"),) * 2
         return [

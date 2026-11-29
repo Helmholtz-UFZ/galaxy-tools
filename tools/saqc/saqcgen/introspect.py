@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import re
 import sys
 from dataclasses import dataclass, replace
 from types import ModuleType
@@ -39,7 +40,7 @@ from .typespec import (
     annotation_to_string,
     BOOLEAN,
     FIELDS,
-    FILES,
+    FILE,
     FLAG,
     FLOAT,
     INTEGER,
@@ -63,6 +64,8 @@ EMPTY_MEANS_NONE_KINDS = frozenset({INTEGER, FLOAT})
 EMPTY_MEANS_NONE_VALIDATORS = frozenset({TIMEDELTA, OFFSET_OR_TIMEDELTA, OFFSET})
 
 __all__ = [
+    "EXTRA_METHODS",
+    "FILE_PARAMETERS",
     "HIDDEN_PARAMETERS",
     "Introspection",
     "ParamPlan",
@@ -93,11 +96,30 @@ def saqc_parameter_name(input_name: str) -> str:
     return input_name
 
 
+#: methods that are user callable but not found by the ``self: SaQC``
+#: annotation, keyed by ``module|method``.  ``optisaqc.applyConfig`` declares its
+#: ``self`` without a type (every method decorated with ``@flagging()`` does), so
+#: it is listed here instead of being discovered.  The wrapper expands the file
+#: it is given into the generated configuration, see json_to_saqc_config.py.
+EXTRA_METHODS = frozenset({"saqc.funcs.optisaqc|applyConfig"})
+
+#: parameters that name a file the method reads, keyed by
+#: ``(module, method, parameter)``, the value is the Galaxy datatype(s) of the
+#: input.  Unlike a plain string parameter these become a dataset input, so the
+#: file is uploaded and staged instead of being named by its path.
+FILE_PARAMETERS: Dict[Tuple[str, str, str], str] = {
+    ("saqc.funcs.optisaqc", "applyConfig", "path"): "txt,csv",
+}
+
 #: parameters that are never user configurable
 HIDDEN_PARAMETERS = frozenset({"self", "kwargs", "reduce_func", "metric"})
 
 #: parameters that SaQC cannot render because their type is not a simple value
 FUNCTION_TYPES = ("Callable", "GenericFunction", "CurveFitter")
+
+#: a parameter that is a ``SaQC`` object itself (``andGroup``/``orGroup``): the
+#: SaQC types of the values (``SaQCFields``, ``SaQCColumns``, ...) do not match
+SAQC_OBJECT = re.compile(r"(?<![A-Za-z])SaQC(?![A-Za-z])")
 
 #: methods that are suppressed on purpose, keyed by ``module|method``
 SKIP_METHODS = frozenset(
@@ -127,6 +149,11 @@ WRAPPER_PARAMETERS: frozenset = frozenset(
         ("saqc.funcs.optisaqc", "calibratePipeline", "log_path"),
         ("saqc.funcs.optisaqc", "calibratePipeline", "log_config"),
         ("saqc.funcs.optisaqc", "calibratePipeline", "log_pop"),
+        # optisaqc.applyConfig() either applies the configuration it is given or
+        # registers it as a new method under 'name'; a Galaxy run cannot call a
+        # method it did not declare, and the wrapper expands the file into the
+        # configuration it writes anyway (see json_to_saqc_config.py)
+        ("saqc.funcs.optisaqc", "applyConfig", "name"),
     }
 )
 
@@ -249,6 +276,13 @@ class Introspection:
                     continue
                 if annotation_to_string(parameters["self"].annotation) == "SaQC":
                     methods.append(method)
+                elif f"{module.__name__}|{method.__name__}" in EXTRA_METHODS:
+                    logger.info(
+                        "(%s): exposing '%s', its 'self' is not annotated",
+                        module.__name__,
+                        method.__name__,
+                    )
+                    methods.append(method)
         self._methods[id(module)] = methods
         return methods
 
@@ -265,6 +299,16 @@ class Introspection:
 
         for name, parameter in inspect.signature(method).parameters.items():
             annotation = annotation_to_string(parameter.annotation)
+            if name == "self":
+                continue
+            if SAQC_OBJECT.search(annotation):
+                # andGroup/orGroup combine the flags of several SaQC objects,
+                # i.e. of pipelines built in Python; a config file can only
+                # describe the steps of one object
+                return (
+                    f"takes '{name}' of type {annotation}, a SaQC object cannot "
+                    "be configured from a config file"
+                )
             looks_like_function = "func" in name.lower() or any(
                 function_type in annotation for function_type in FUNCTION_TYPES
             )
@@ -356,8 +400,16 @@ class Introspection:
             )
             return None
 
-        if annotation and "Sequence[SaQC]" in annotation:
-            specs: List[TypeSpec] = [TypeSpec(FILES, annotation)]
+        if (module_name, method.__name__, name) in FILE_PARAMETERS:
+            # a file the method reads: Galaxy stages it, so it is an upload and
+            # not a path that a text input would have to name
+            specs = [
+                TypeSpec(
+                    FILE,
+                    annotation,
+                    data_format=FILE_PARAMETERS[(module_name, method.__name__, name)],
+                )
+            ]
         elif annotation and _is_field_parameter(name):
             specs = self._field_specs(annotation)
         else:

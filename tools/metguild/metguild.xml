@@ -32,7 +32,7 @@ python -m zipfile -c '$archive' metguild_run
             <option value="proportion">Proportional (values from 0 to 1)</option>
         </param>
         <param name="max_k" type="integer" value="15" min="3" label="Maximum candidate k (MAX_K; exclusive)" help="Choose the upper bound for candidate cluster numbers based on your dataset and analysis goals. The default of 15 is editable, not fixed: MAX_K=15 considers k=2 through k=14; MAX_K=30 considers k=2 through k=29. MetGuild automatically restricts the evaluated range based on the number of genomes and distinct genome profiles. Larger values can increase computation time."/>
-        <param name="taxonomy" type="data" format="csv,tabular" optional="true" label="Taxonomy table (optional)" help="CSV or TSV with Genomes and Phyla (or Phylum) columns. Genome IDs must match the annotation matrix."/>
+        <param name="taxonomy" type="data" format="csv,tsv,tabular" optional="true" label="Taxonomy table (optional)" help="CSV or TSV with Genomes and Phyla (or Phylum) columns. Genome IDs must match the annotation matrix."/>
         <param name="run_mode" type="select" label="Workflow extent">
             <option value="--full" selected="true">Complete workflow (Steps 1-9)</option>
             <option value="--through-step4">Stop after statistical screening (Steps 1-4)</option>

@@ -202,10 +202,23 @@
     <tests>
         <test expect_num_outputs="2">
             <param name="genome_x" value="test.genome.fna" ftype="fasta"/>
+            <!-- The committed reference (test-data/db/) is a 248 protein subset of DFAST-Hpylori,
+                 sized so it can live in git and needs no download or index build at test time;
+                 see test-data/build-reference-db.sh for how it is produced. It provides a protein
+                 database only, so the HMM and CDD search steps are disabled: a TIGRFAMs subset big
+                 enough to annotate this genome is 29 MB (the 85 models it hits) and the Cog CDD
+                 database is a 550 MB prebuilt RPS-BLAST database that cannot be subset at all.
+                 ghostx is not tested either, its index is ~277 MB regardless of reference size,
+                 and diamond cannot be tested because it is not a dependency of the dfast package. -->
+            <section name="workflow">
+                <param name="aligner" value="blastp"/>
+                <param name="disable_functional" value="--no_hmm,--no_cdd"/>
+            </section>
             <param name="outputs" value="statistics,pseudogene"/>
             <assert_command>
                 <has_text text="--locus_tag_prefix 'LOCUS'"/>
-                <not_has_text text="--no_hmm"/>
+                <has_text text="--no_hmm"/>
+                <has_text text="--no_cdd"/>
             </assert_command>
             <output name="statistics">
                 <assert_contents>
@@ -215,7 +228,7 @@
             </output>
             <output name="pseudogene">
                 <assert_contents>
-                    <has_n_lines n="7"/>
+                    <has_n_lines n="4"/>
                     <has_n_columns n="11"/>
                 </assert_contents>
             </output>
@@ -223,6 +236,7 @@
         <test expect_num_outputs="4">
             <param name="genome_x" value="test.genome.fna" ftype="fasta"/>
             <section name="workflow">
+                <param name="aligner" value="blastp"/>
                 <param name="disable_functional" value="--no_hmm,--no_cdd"/>
             </section>
             <param name="outputs" value="cds,protein,gff,rna"/>

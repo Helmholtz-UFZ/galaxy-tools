@@ -1,5 +1,5 @@
 <macros>
-    <token name="@TOOL_VERSION@">2.7.0</token>
+    <token name="@TOOL_VERSION@">2.10.0</token>
     <token name="@VERSION_SUFFIX@">0</token>
 
     <xml name="requirements">
@@ -9,14 +9,14 @@
     </xml>
     <xml name="creator">
         <creator>
-            <organization name="Helmholtz Centre for Environmental Research - UFZ, Research Data Management" url ="https://www.ufz.de/index.php?en=45348"/>
-            <person givenName="Matthias" familyName="Bernt" url="https://www.ufz.de/index.php?en=43047"/>
+            <person givenName="Matthias" familyName="Bernt" identifier="https://orcid.org/0000-0003-3763-0797" url="https://github.com/bernt-matthias"/>
+            <organization name="Helmholtz Centre for Environmental Research - UFZ, Research Data Management (RDM)" url ="https://www.ufz.de/index.php?en=45348"/>
         </creator>
     </xml>
 
     <xml name="citations">
         <citations>
-            <citation type="doi">https://doi.org/10.1016/j.envsoft.2023.105809</citation>
+            <citation type="doi">10.1016/j.envsoft.2023.105809</citation>
         </citations>
     </xml>
 
@@ -35,7 +35,7 @@
                     <param name="module_select" value="outliers"/>
                     <conditional name="method_cond">
                         <param name="method_select" value="flagRange"/>
-                        <param name="field" value="3"/>
+                        <param name="field" value="4"/>
                         <param name="max" value="60.0"/>
                         <param name="min" value="10.0"/>
                         <param name="flag" value="255.0"/>
@@ -47,7 +47,7 @@
                     <param name="module_select" value="outliers"/>
                     <conditional name="method_cond">
                         <param name="method_select" value="flagZScore"/>
-                        <param name="field" value="3"/>
+                        <param name="field" value="4"/>
                         <param name="center" value="false"/>
                         <conditional name="window_cond">
                             <param name="window_selector" value="type_0"/>
@@ -64,16 +64,12 @@
                     <param name="module_select" value="tools"/>
                     <conditional name="method_cond">
                         <param name="method_select" value="plot"/>
-                        <param name="field" value="3"/>
-                        <param name="path" value="test"/>
+                        <param name="field" value="4"/>
                         <conditional name="history_cond">
                             <param name="history_selector" value="type_0"/>
                             <param name="history" value="valid"/>
                         </conditional>
-                        <conditional name="mode_cond">
-                             <param name="mode_selector" value="type_0"/>
-                             <param name="mode" value="oneplot"/>
-                        </conditional>
+                        <param name="mode" value="oneplot"/>
                         <param name="dfilter" value="inf"/>
                     </conditional>
                 </conditional>
@@ -86,11 +82,11 @@
                     <has_n_columns n="2" sep=";"/>
                     <has_text_matching expression="flagRange.*max=60.0.*min=10.0"/>
                     <has_text_matching expression='flagZScore.*method="modified".*thresh=3.5.*window="30D"'/>
-                    <has_text_matching expression='plot.*dfilter=float\(&apos;inf&apos;\).*history="valid".*path="test"'/>
+                    <has_text_matching expression='plot.*dfilter=float\(&apos;inf&apos;\).*history="valid".*path="plot_1"'/>
                 </assert_contents>
             </output>
             <output_collection name="plots" type="list">
-                <element name="test" ftype="png">
+                <element name="plot_1" ftype="png">
                     <assert_contents>
                         <has_text text="PNG"/>
                         <has_size value="120k" delta="10k"/>
@@ -98,25 +94,323 @@
                 </element>
             </output_collection>
         </test>
-        <test expect_num_outputs="2">
-            <param name="data" value="test2/data.csv" ftype="csv" />
+        <test expect_num_outputs="3">
+            <param name="data" value="test1/data.csv" ftype="csv"/>
             <repeat name="methods_repeat">
                 <conditional name="module_cond">
-                    <param name="module_select" value="flagtools"/>
+                    <param name="module_select" value="outliers"/>
                     <conditional name="method_cond">
-                        <param name="method_select" value="orGroup"/>
-                        <param name="field" value="1"/>
-                        <param name="group" value="test2/left_data.csv,test2/right_data.csv" ftype="csv"/>
-                        <param name="target" value="1"/>
-                        <param name="flag" value="255.0"/>
+                        <param name="method_select" value="flagRange"/>
+                        <param name="field" value="2"/>
+                        <param name="max" value="200.0"/>
+                        <param name="min" value="10.0"/>
                     </conditional>
                 </conditional>
             </repeat>
-            <output name="output" ftype="csv">
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="optisaqc"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="calibratePipeline"/>
+                        <param name="field" value="2"/>
+                        <param name="problems" value="[&quot;filter&quot;]"/>
+                        <param name="problem_labels" value="[&quot;flagRange&quot;]"/>
+                        <param name="pop_size" value="4"/>
+                        <param name="verbose" value="false"/>
+                        <conditional name="termination_cond">
+                            <param name="termination_selector" value="type_1"/>
+                            <param name="termination" value="10"/>
+                        </conditional>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <output name="config_out" ftype="txt">
                 <assert_contents>
-                    <has_line_matching expression=".*Data.*" />
-                    <has_text text="2020-01-01 00:00:00" />
-                    <has_n_lines n="7" />
+                    <has_text_matching expression='calibratePipeline.*log_config=True.*log_path="optisaqc_1".*log_pop=False'/>
+                </assert_contents>
+            </output>
+            <output_collection name="optimized_configs" type="list">
+                <element name="optisaqc_1" ftype="csv">
+                    <assert_contents>
+                        <has_text_matching expression="fitLowpassFilter"/>
+                        <has_text_matching expression="dropField"/>
+                    </assert_contents>
+                </element>
+            </output_collection>
+        </test>
+        <!-- The outlier detection cookbook, done through the form instead of a
+             config file: the initial flagging of sac254_raw with the default
+             parameters (the cutoff is left empty, which is SaQC's default of
+             letting the LOF factor decide), the two tuning steps of the
+             cookbook's threshold figure and a plot of the resulting flags. -->
+        <test expect_num_outputs="3">
+            <param name="data" value="data.csv" ftype="csv"/>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="outliers"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="flagUniLOF"/>
+                        <param name="field" value="2"/>
+                        <conditional name="thresh_cond">
+                            <param name="thresh_selector" value="type_0"/>
+                        </conditional>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="outliers"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="flagUniLOF"/>
+                        <param name="field" value="2"/>
+                        <conditional name="thresh_cond">
+                            <param name="thresh_selector" value="type_1"/>
+                            <param name="thresh" value="1.3"/>
+                        </conditional>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="outliers"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="flagUniLOF"/>
+                        <param name="field" value="2"/>
+                        <conditional name="thresh_cond">
+                            <param name="thresh_selector" value="type_1"/>
+                            <param name="thresh" value="1.1"/>
+                        </conditional>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="tools"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="plot"/>
+                        <param name="field" value="2"/>
+                        <conditional name="history_cond">
+                            <param name="history_selector" value="type_0"/>
+                            <param name="history" value="valid"/>
+                        </conditional>
+                        <param name="mode" value="oneplot"/>
+                        <param name="dfilter" value="inf"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <output name="output" file="test3/out.csv" ftype="csv"/>
+            <output name="config_out" ftype="txt">
+                <assert_contents>
+                    <has_n_lines n="5"/>
+                    <has_line_matching expression='^sac254_raw\s*; flagUniLOF\((?!.*thresh=)[^)]*\)$'/>
+                    <has_text text="thresh=1.3"/>
+                    <has_text text="thresh=1.1"/>
+                    <has_text_matching expression='plot.*mode="oneplot".*path="plot_1"'/>
+                    <has_text text="sac254_raw"/>
+                </assert_contents>
+            </output>
+            <output_collection name="plots" type="list">
+                <element name="plot_1" ftype="png">
+                    <assert_contents>
+                        <has_text text="PNG"/>
+                    </assert_contents>
+                </element>
+            </output_collection>
+        </test>
+        <!-- Several columns in one column picker.  SaQC's configuration reader
+             makes the target of a row its variable name
+             (saqc/parsing/reader.py: `if "field" in kws: kws["target"] =
+             self.field`), so a row can only ever address one target: a method
+             that is applied in place has to be called once per column.  The
+             wrapper splits such a selection into one row per column, and gives
+             every row its own plot file, so the two plots of the last step do
+             not overwrite each other. -->
+        <test expect_num_outputs="3">
+            <param name="data" value="data.csv" ftype="csv"/>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="outliers"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="flagRange"/>
+                        <param name="field" value="2,3"/>
+                        <param name="min" value="24.0"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="outliers"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="flagRange"/>
+                        <param name="field" value="2,3"/>
+                        <param name="max" value="108.0"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="tools"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="plot"/>
+                        <param name="field" value="2,3"/>
+                        <param name="mode" value="oneplot"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <output name="output" file="test4/out.csv" ftype="csv"/>
+            <output name="config_out" ftype="txt">
+                <assert_contents>
+                    <has_n_lines n="7"/>
+                    <has_line_matching expression='^sac254_raw; flagRange\(.*min=24\.0.*\)$'/>
+                    <has_line_matching expression='^level_raw; flagRange\(.*min=24\.0.*\)$'/>
+                    <has_line_matching expression='^sac254_raw; flagRange\(.*max=108\.0.*\)$'/>
+                    <has_line_matching expression='^level_raw; flagRange\(.*max=108\.0.*\)$'/>
+                    <has_line_matching expression='^sac254_raw; plot\(.*path="plot_1"\)$'/>
+                    <has_line_matching expression='^level_raw; plot\(.*path="plot_2"\)$'/>
+                </assert_contents>
+            </output>
+            <output_collection name="plots" type="list">
+                <element name="plot_1" ftype="png">
+                    <assert_contents>
+                        <has_text text="PNG"/>
+                    </assert_contents>
+                </element>
+                <element name="plot_2" ftype="png">
+                    <assert_contents>
+                        <has_text text="PNG"/>
+                    </assert_contents>
+                </element>
+            </output_collection>
+        </test>
+        <!-- DataRegularisation cookbook: the cookbook puts the regularised
+             series next to the original with `align(target=...)`, but `target`
+             is not a declared parameter of `align` (it arrives through
+             **kwargs, so the generator never sees it) and `field` can only
+             address columns of the input table, so a column SaQC created is not
+             selectable in a later step.  Copying the column first and aligning
+             it in place gives the same two columns, with the roles swapped:
+             `SoilMoisture_orig` keeps the untouched series, `SoilMoisture`
+             ends up on the 10 minute grid.  SaQC merges the two indexes, so
+             the output carries the timestamps of both series. -->
+        <test expect_num_outputs="2">
+            <param name="data" value="test5/SoilMoisture.csv" ftype="csv"/>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="tools"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="copyField"/>
+                        <param name="field" value="2"/>
+                        <conditional name="target_cond">
+                            <param name="target_selector" value="type_1"/>
+                            <param name="target" value="SoilMoisture_orig"/>
+                        </conditional>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="interpolation"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="align"/>
+                        <param name="field" value="2"/>
+                        <conditional name="freq_cond">
+                            <param name="freq_selector" value="type_0"/>
+                            <param name="freq" value="10min"/>
+                        </conditional>
+                        <param name="method" value="bshift"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <output name="output" file="test5/out.csv" ftype="csv"/>
+            <output name="config_out" ftype="txt">
+                <assert_contents>
+                    <has_n_lines n="3"/>
+                    <has_line_matching expression='^SoilMoisture; copyField\(.*target="SoilMoisture_orig".*\)$'/>
+                    <has_line_matching expression='^SoilMoisture; align\(.*freq="10min".*\)$'/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- Round trip: `applyConfig` feeds a configuration back into the tool.
+             `applyconfig/generated_config.csv` is the `config_out` of a
+             `flagRange` step, so the consumed file is what the tool itself
+             wrote.  The configuration is expanded into the generated
+             configuration (see the `round trip` section of README.md), which is
+             why the output carries the step of the file instead of an
+             `applyConfig` call. -->
+        <test expect_num_outputs="2">
+            <param name="data" value="applyconfig/data.csv" ftype="csv"/>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="optisaqc"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="applyConfig"/>
+                        <param name="field" value="2"/>
+                        <param name="path" value="applyconfig/generated_config.csv" ftype="csv"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <output name="output" file="applyconfig/generated_out.csv" ftype="csv"/>
+            <output name="config_out" ftype="txt">
+                <assert_contents>
+                    <has_n_lines n="3"/>
+                    <has_line_matching expression='^# applyConfig: generated_config\.csv as "sensor"$'/>
+                    <has_line_matching expression='^sensor; flagRange\(.*max=11\.0.*min=9\.0.*\)$'/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- Round trip with a calibrated configuration:
+             `applyconfig/calibrated_config.csv` is the `optimized_configs/config.csv`
+             that `calibratePipeline` wrote for this data.  Such a file is bound
+             to a random `VAR<uuid>` field, so applying it means renaming that
+             field to the selected column, which the wrapper does instead of
+             calling `applyConfig` (see README.md).  The fitted pipeline of this
+             file does not flag anything on the data it was fitted for, so the
+             output equals the input; the test proves that the renamed
+             configuration runs. -->
+        <test expect_num_outputs="2">
+            <param name="data" value="applyconfig/data.csv" ftype="csv"/>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="optisaqc"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="applyConfig"/>
+                        <param name="field" value="2"/>
+                        <param name="path" value="applyconfig/calibrated_config.csv" ftype="csv"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <output name="output" file="applyconfig/calibrated_out.csv" ftype="csv"/>
+            <output name="config_out" ftype="txt">
+                <assert_contents>
+                    <has_n_lines n="3"/>
+                    <has_line_matching expression='^# applyConfig: calibrated_config\.csv as "sensor"$'/>
+                    <has_line_matching expression='^sensor; flagZScore\(.*\)$'/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- The names a calibrated configuration derives from its field
+             (`<field>__TEMP_0`, `<field>__TEMP_0_M_0`) are created by the file
+             itself, so they are *not* renamed, only the field is.  This file is
+             a `calibratePipeline` artefact of a lowpass pipeline. -->
+        <test expect_num_outputs="2">
+            <param name="data" value="applyconfig/data.csv" ftype="csv"/>
+            <repeat name="methods_repeat">
+                <conditional name="module_cond">
+                    <param name="module_select" value="optisaqc"/>
+                    <conditional name="method_cond">
+                        <param name="method_select" value="applyConfig"/>
+                        <param name="field" value="2"/>
+                        <param name="path" value="applyconfig/pipeline_config.csv" ftype="csv"/>
+                    </conditional>
+                </conditional>
+            </repeat>
+            <output name="output" file="applyconfig/pipeline_out.csv" ftype="csv"/>
+            <output name="config_out" ftype="txt">
+                <assert_contents>
+                    <has_n_lines n="9"/>
+                    <has_line_matching expression="^sensor; copyField\(target='VAR[0-9a-f_]+__TEMP_0'.*\)$"/>
+                    <has_line_matching expression="^VAR[0-9a-f_]+__TEMP_0; fitLowpassFilter\(target='VAR[0-9a-f_]+__TEMP_0[^']*'.*\)$"/>
+                    <has_line_matching expression="^VAR[0-9a-f_]+__TEMP_0; transferFlags\(target='sensor'.*\)$"/>
                 </assert_contents>
             </output>
         </test>

@@ -1,0 +1,108 @@
+<tool id="opentopas_run" name="OpenTOPAS run" version="0.1.0" profile="23.0">
+    <description>run an OpenTOPAS bundle headlessly</description>
+
+    <requirements>
+        <container type="docker">opentopas/opentopas:v4.3.0-geant4-11.4.2</container>
+    </requirements>
+
+    <command detect_errors="exit_code"><![CDATA[
+bash '$__tool_directory__/opentopas_run.sh'
+    --bundle '$bundle'
+    --threads '$threads'
+    --seed '$seed'
+#if $histories:
+    --histories '$histories'
+#end if
+#if $geant4_data:
+    --g4data-archive '$geant4_data'
+#end if
+#if $geant4_data_dir:
+    --g4data '$geant4_data_dir'
+#end if
+    --log-output '$topas_log'
+    --transport '$transport_archive'
+    --timeout '$timeout_seconds'
+    ]]></command>
+
+    <inputs>
+        <param name="bundle" type="data" format="tgz" label="Validated OpenTOPAS run bundle"
+               help="Output of the OpenTOPAS setup validate tool."/>
+        <param name="threads" type="integer" value="1" min="1" max="1024"
+               label="Number of threads"
+               help="Set this to the number of cores allocated to the job. Do not use 0; on a cluster it may ignore cgroup limits."/>
+        <param name="seed" type="integer" value="1" min="0"
+               label="Random seed" help="Record this value in the results manifest."/>
+        <param name="histories" type="integer" optional="true" min="1"
+               label="Override histories per source"
+               help="Optional. When set, every So/.../NumberOfHistoriesInRun parameter is overridden."/>
+        <param name="geant4_data" type="data" format="tgz" optional="true"
+               label="Geant4 data archive"
+               help="Optional TAR.GZ of G4*DATA directories. Leave empty when the image or host already provides /Applications/G4Data or TOPAS_G4_DATA_DIR."/>
+        <param name="geant4_data_dir" type="text" value="" optional="true"
+               label="Geant4 data directory inside the container"
+               help="Optional path such as /Applications/G4Data. Leave empty to use TOPAS_G4_DATA_DIR or the image default."/>
+        <param name="timeout_seconds" type="integer" value="0" min="0"
+               label="Wall-clock limit in seconds" help="0 disables the limit."/>
+    </inputs>
+
+    <outputs>
+        <data name="transport_archive" format="tgz" label="OpenTOPAS transport archive"/>
+        <data name="topas_log" format="txt" label="OpenTOPAS log"/>
+    </outputs>
+
+    <tests>
+        <test expect_num_outputs="2" maxseconds="900">
+            <param name="bundle" value="batchjob1.tgz" ftype="tgz"/>
+            <param name="threads" value="1"/>
+            <param name="seed" value="1"/>
+            <param name="geant4_data" value="G4Data.tgz" ftype="tgz"/>
+            <output name="transport_archive" ftype="tgz">
+                <assert_contents>
+                    <has_size min="200" max="2000000"/>
+                </assert_contents>
+            </output>
+            <output name="topas_log" ftype="txt">
+                <assert_contents>
+                    <has_text text="TOPAS exit code: 0"/>
+                    <has_text text="Geant4 data:"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+
+    <help><![CDATA[
+**What this tool does**
+
+Runs a validated OpenTOPAS run bundle in the pinned
+``opentopas/opentopas:v4.3.0-geant4-11.4.2`` container. Galaxy controls the
+thread count and random seed; the bundle controls geometry, physics, sources
+and scoring.
+
+The wrapper:
+
+* extracts the bundle and creates a thin ``galaxy_run.txt`` that includes the
+  bundle's own top-level parameter file;
+* applies ``Ts/NumberOfThreads`` and ``Ts/Seed`` as absolute overrides, so the
+  same bundle can be reused across jobs;
+* optionally overrides every ``NumberOfHistoriesInRun``;
+* runs OpenTOPAS with Xvfb supplied by the image entrypoint;
+* captures ``topas.log`` and packages only new or changed files into a
+  transport TAR.GZ.
+
+**Geant4 data**
+
+The official image does not bake in the Geant4 datasets. Provide them in one of
+these ways:
+
+1. mount a matching dataset directory at ``/Applications/G4Data``;
+2. set ``TOPAS_G4_DATA_DIR`` in the job environment;
+3. pass a TAR.GZ of the dataset directories as **Geant4 data archive**;
+4. set **Geant4 data directory** to another path inside the container.
+
+The datasets must match Geant4 11.4.2 exactly.
+    ]]></help>
+    <citations>
+        <citation type="doi">10.1118/1.4758060</citation>
+    </citations>
+
+</tool>

@@ -1,0 +1,286 @@
+{
+  "a_galaxy_workflow": "true",
+  "annotation": "Validate an OpenTOPAS 4.3 / Geant4 11.4.2 run bundle, execute it headlessly, debundle the result files and build an HTML/PNG dose report. The workflow input is a ZIP or TAR.GZ bundle with run.txt at its root.",
+  "format-version": "0.1",
+  "name": "OpenTOPAS end-to-end (validate, run, results, report)",
+  "steps": {
+    "0": {
+      "annotation": "Run bundle: ZIP or TAR.GZ with run.txt, its includes, and optional DICOM or phase-space data.",
+      "content_id": null,
+      "id": 0,
+      "input_connections": {},
+      "inputs": [
+        {
+          "description": "",
+          "name": "OpenTOPAS run bundle"
+        }
+      ],
+      "label": "OpenTOPAS run bundle",
+      "name": "OpenTOPAS run bundle",
+      "outputs": [],
+      "position": {
+        "left": 0,
+        "top": 180
+      },
+      "tool_id": null,
+      "tool_state": "{\"name\": \"OpenTOPAS run bundle\", \"format\": [\"tgz\", \"zip\"]}",
+      "tool_version": null,
+      "type": "data_input",
+      "uuid": "37ebd751-52a6-45f2-a5b9-578ec71ad5bb",
+      "workflow_outputs": []
+    },
+    "1": {
+      "annotation": "Checks the include graph, paths, scorers and sources, and emits a normalised TAR.GZ.",
+      "content_id": "opentopas_setup_validate",
+      "id": 1,
+      "input_connections": {
+        "input_bundle": {
+          "id": 0,
+          "output_name": "output"
+        }
+      },
+      "inputs": [
+        {
+          "description": "runtime parameter for tool OpenTOPAS setup validate",
+          "name": "input_bundle"
+        }
+      ],
+      "label": "Validate OpenTOPAS bundle",
+      "name": "OpenTOPAS setup validate",
+      "outputs": [
+        {
+          "name": "validated_bundle",
+          "type": "data"
+        },
+        {
+          "name": "validation_report",
+          "type": "data"
+        }
+      ],
+      "position": {
+        "left": 280,
+        "top": 120
+      },
+      "post_job_actions": {},
+      "tool_id": "opentopas_setup_validate",
+      "tool_state": "{\"input_bundle\": {\"__class__\": \"RuntimeValue\"}, \"__page__\": null, \"__rerun_remap_job_id__\": null}",
+      "tool_version": "0.1.0",
+      "type": "tool",
+      "uuid": "4969d58d-26a5-41c6-a808-a42771ad696b",
+      "workflow_outputs": [
+        {
+          "label": "Validation report",
+          "output_name": "validation_report",
+          "uuid": "b1ce7a14-8810-4606-a4ff-2e983f1734cd"
+        }
+      ]
+    },
+    "2": {
+      "annotation": "Runs OpenTOPAS 4.3.0 / Geant4 11.4.2 headlessly. Threads, seed and histories are configurable at run time.",
+      "content_id": "opentopas_run",
+      "id": 2,
+      "input_connections": {
+        "bundle": {
+          "id": 1,
+          "output_name": "validated_bundle"
+        }
+      },
+      "inputs": [
+        {
+          "description": "runtime parameter for tool OpenTOPAS run",
+          "name": "bundle"
+        }
+      ],
+      "label": "Run OpenTOPAS",
+      "name": "OpenTOPAS run",
+      "outputs": [
+        {
+          "name": "transport_archive",
+          "type": "data"
+        },
+        {
+          "name": "topas_log",
+          "type": "data"
+        }
+      ],
+      "position": {
+        "left": 600,
+        "top": 120
+      },
+      "post_job_actions": {},
+      "tool_id": "opentopas_run",
+      "tool_state": "{\"bundle\": {\"__class__\": \"RuntimeValue\"}, \"threads\": \"4\", \"seed\": \"1\", \"histories\": \"5000\", \"geant4_data\": null, \"geant4_data_dir\": \"\", \"timeout_seconds\": \"900\", \"__page__\": 0, \"__rerun_remap_job_id__\": null}",
+      "tool_version": "0.1.0",
+      "type": "tool",
+      "uuid": "dc92dd6b-aa17-4660-917a-19e9a61469b5",
+      "workflow_outputs": [
+        {
+          "label": "OpenTOPAS log (run)",
+          "output_name": "topas_log",
+          "uuid": "b5271cce-2c21-4228-93ca-4f1bd49b68b4"
+        }
+      ]
+    },
+    "3": {
+      "annotation": "Debundles the transport archive into a list collection and writes summary.csv, manifest.json and the log.",
+      "content_id": "opentopas_results",
+      "id": 3,
+      "input_connections": {
+        "input": {
+          "id": 2,
+          "output_name": "transport_archive"
+        }
+      },
+      "inputs": [
+        {
+          "description": "runtime parameter for tool OpenTOPAS results",
+          "name": "input"
+        }
+      ],
+      "label": "Collect OpenTOPAS results",
+      "name": "OpenTOPAS results",
+      "outputs": [
+        {
+          "name": "results",
+          "type": "collection"
+        },
+        {
+          "name": "summary",
+          "type": "data"
+        },
+        {
+          "name": "manifest",
+          "type": "data"
+        },
+        {
+          "name": "topas_log",
+          "type": "data"
+        }
+      ],
+      "position": {
+        "left": 920,
+        "top": 40
+      },
+      "post_job_actions": {},
+      "tool_id": "opentopas_results",
+      "tool_state": "{\"input\": {\"__class__\": \"RuntimeValue\"}, \"create_archive\": false, \"__page__\": null, \"__rerun_remap_job_id__\": null}",
+      "tool_version": "0.1.0",
+      "type": "tool",
+      "uuid": "2f378020-bdc3-49ac-aa3a-78e0d9121246",
+      "workflow_outputs": [
+        {
+          "label": "OpenTOPAS result files",
+          "output_name": "results",
+          "uuid": "c90d13fb-bec5-4da8-810d-89f3c3f5d1ae"
+        },
+        {
+          "label": "Results summary",
+          "output_name": "summary",
+          "uuid": "6e225bec-b9fd-40ae-86ae-369bcb3b6282"
+        },
+        {
+          "label": "Results manifest",
+          "output_name": "manifest",
+          "uuid": "4c650475-a749-45b5-9c7b-7119839ff07e"
+        },
+        {
+          "label": "OpenTOPAS log (results)",
+          "output_name": "topas_log",
+          "uuid": "9f6d3d64-05c0-4895-9618-143f9bf982dc"
+        }
+      ]
+    },
+    "4": {
+      "annotation": "Creates an HTML report with an embedded figure, standalone PNG/SVG figures and a normalised profile CSV from the binned scorer output.",
+      "content_id": "opentopas_report",
+      "id": 4,
+      "input_connections": {
+        "input": {
+          "id": 2,
+          "output_name": "transport_archive"
+        }
+      },
+      "inputs": [
+        {
+          "description": "runtime parameter for tool OpenTOPAS report",
+          "name": "input"
+        }
+      ],
+      "label": "Build OpenTOPAS report",
+      "name": "OpenTOPAS report",
+      "outputs": [
+        {
+          "name": "report_html",
+          "type": "data"
+        },
+        {
+          "name": "profile_png",
+          "type": "data"
+        },
+        {
+          "name": "profile_svg",
+          "type": "data"
+        },
+        {
+          "name": "profile_csv",
+          "type": "data"
+        },
+        {
+          "name": "report_summary",
+          "type": "data"
+        }
+      ],
+      "position": {
+        "left": 920,
+        "top": 340
+      },
+      "post_job_actions": {},
+      "tool_id": "opentopas_report",
+      "tool_state": "{\"input\": {\"__class__\": \"RuntimeValue\"}, \"__page__\": null, \"__rerun_remap_job_id__\": null}",
+      "tool_version": "0.2.0",
+      "type": "tool",
+      "uuid": "f3d9e203-8522-4884-b36d-868dda181cfa",
+      "workflow_outputs": [
+        {
+          "label": "Dose report (HTML)",
+          "output_name": "report_html",
+          "uuid": "cb6bbec7-7a61-4de7-9d59-39c20ed80183"
+        },
+        {
+          "label": "Dose figure (PNG)",
+          "output_name": "profile_png",
+          "uuid": "5242fd3c-1b7d-4ed1-8f8a-74cc11916597"
+        },
+        {
+          "label": "Dose figure (SVG)",
+          "output_name": "profile_svg",
+          "uuid": "8105c061-40e0-4d2d-ae31-641f8b22cc07"
+        },
+        {
+          "label": "Dose profile (CSV)",
+          "output_name": "profile_csv",
+          "uuid": "b81c5d88-ebc6-49de-a6e4-0c5a8453832c"
+        },
+        {
+          "label": "Report summary",
+          "output_name": "report_summary",
+          "uuid": "7d1ce6ea-7d58-4d79-a97b-2b89d1f8a061"
+        }
+      ]
+    }
+  },
+  "tags": [
+    "opentopas",
+    "topas",
+    "geant4",
+    "monte-carlo"
+  ],
+  "uuid": "ab87df38-20ec-4e80-b1f2-f83a8a573cbc",
+  "creator": [
+    {
+      "class": "Person",
+      "name": "OpenTOPAS"
+    }
+  ],
+  "license": "MIT"
+}

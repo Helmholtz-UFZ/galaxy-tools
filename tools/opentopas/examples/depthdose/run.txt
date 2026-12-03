@@ -1,0 +1,34 @@
+# TOPAS Galaxy showcase: proton depth dose in a water phantom.
+#
+# Derived from examples/Scoring/DepthDose.txt. The built-in So/Demo source is a
+# 169.23 MeV proton beam; the phantom is a 20 x 20 x 40 cm water box with 20
+# bins along Z. The expected result is a Bragg peak near 19 cm.
+#
+# This deck deliberately uses the EM physics list only, so it runs with the
+# compact Geant4 dataset staged in this service container. A production proton
+# calculation that needs secondary neutrons or nuclear fragmentation must use
+# a hadronic physics list and the matching G4NEUTRONHPDATA / G4ABLA / G4INCL /
+# G4TENDL datasets.
+
+s:Ge/Phantom/Type      = "TsBox"
+s:Ge/Phantom/Parent    = "World"
+s:Ge/Phantom/Material  = "G4_WATER"
+d:Ge/Phantom/HLX       = 10.0 cm
+d:Ge/Phantom/HLY       = 10.0 cm
+d:Ge/Phantom/HLZ       = 20.0 cm
+i:Ge/Phantom/ZBins     = 20
+
+# Rotate the phantom so bin 0 is the entrance side.
+d:Ge/Phantom/RotX      = 180. deg
+
+s:Sc/DoseAtPhantom/Quantity                  = "DoseToMedium"
+s:Sc/DoseAtPhantom/Component                 = "Phantom"
+s:Sc/DoseAtPhantom/IfOutputFileAlreadyExists = "Overwrite"
+b:Sc/DoseAtPhantom/OutputToConsole           = "FALSE"
+s:Sc/DoseAtPhantom/OutputFile                = "DepthDose"
+
+sv:Ph/Default/Modules = 1 "g4em-standard_opt0"
+
+i:So/Demo/NumberOfHistoriesInRun = 5000
+i:Ts/ShowHistoryCountAtInterval  = 1000
+i:Ts/NumberOfThreads             = 1

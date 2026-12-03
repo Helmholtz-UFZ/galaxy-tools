@@ -1,0 +1,87 @@
+<tool id="opentopas_setup_validate" name="OpenTOPAS setup validate" version="0.1.0" profile="23.0">
+    <description>validate and normalise an OpenTOPAS run bundle</description>
+
+    <requirements>
+        <requirement type="package" version="3.12">python</requirement>
+        <container type="docker">python:3.12-slim</container>
+    </requirements>
+
+    <command detect_errors="exit_code"><![CDATA[
+python3 '$__tool_directory__/opentopas_setup_validate.py'
+    --input '$input_bundle'
+    --output '$validated_bundle'
+    --report '$validation_report'
+    ]]></command>
+
+    <inputs>
+        <param name="input_bundle" type="data" format="zip,tgz" label="OpenTOPAS run bundle"
+               help="ZIP or TAR.GZ containing run.txt at its root (or a single top-level directory), include files, and optional DICOM or phase-space data."/>
+    </inputs>
+
+    <outputs>
+        <data name="validated_bundle" format="tgz" label="Normalised OpenTOPAS run bundle"/>
+        <data name="validation_report" format="json" label="Validation report"/>
+    </outputs>
+
+    <tests>
+        <test>
+            <param name="input_bundle" value="batchjob1.tgz" ftype="tgz"/>
+            <output name="validated_bundle" ftype="tgz">
+                <assert_contents>
+                    <has_size min="500" max="20000"/>
+                </assert_contents>
+            </output>
+            <output name="validation_report" ftype="json">
+                <assert_contents>
+                    <has_text text='"status": "valid"'/>
+                    <has_text text='"top_parameter": "run.txt"'/>
+                    <has_text text='"parameter_count": 47'/>
+                    <has_text text='"dosetomedium"'/>
+                    <has_text text='"beam"'/>
+                </assert_contents>
+            </output>
+        </test>
+        <test expect_failure="true">
+            <param name="input_bundle" value="invalid_missing_include.tgz" ftype="tgz"/>
+        </test>
+        <test>
+            <param name="input_bundle" value="valid_include_cwd_root.tgz" ftype="tgz"/>
+            <output name="validation_report" ftype="json">
+                <assert_contents>
+                    <has_text text='"status": "valid"'/>
+                    <has_text text='"include_files": ['/>
+                    <has_text text='"sub/inc.txt"'/>
+                </assert_contents>
+            </output>
+        </test>
+        <test expect_failure="true">
+            <param name="input_bundle" value="invalid_include_nested_only.tgz" ftype="tgz"/>
+        </test>
+    </tests>
+
+    <help><![CDATA[
+**What this tool does**
+
+Validates the *run bundle* that is passed between the three OpenTOPAS Galaxy tools.
+The bundle is a ZIP or TAR.GZ with a top-level parameter file (normally
+``run.txt``), its include files, and optional DICOM or phase-space inputs.
+
+The validator:
+
+* extracts the archive safely (no absolute paths, links, or parent traversal);
+* finds ``run.txt`` or a single top-level ``.txt`` parameter file;
+* resolves the complete ``includeFile`` graph the way TOPAS does — relative to
+  the bundle root (the process working directory), not to the including file —
+  and rejects cycles, missing files and files that exist only at another path;
+* warns about absolute or missing input paths, unknown scorer quantities and
+  unknown source types;
+* writes a deterministic, normalised TAR.GZ that the run tool consumes.
+
+The JSON report records the include files, parameter count, scorer quantities,
+source types, warnings and errors. A rejected bundle exits with code 2.
+    ]]></help>
+    <citations>
+        <citation type="doi">10.1118/1.4758060</citation>
+    </citations>
+
+</tool>

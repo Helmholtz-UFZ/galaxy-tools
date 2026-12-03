@@ -1,0 +1,55 @@
+# Minimal CAD/STL smoke deck for the OpenTOPAS Galaxy builder.
+# Upload this file as the experiment and Aperture_cm.stl as the STL geometry.
+# The builder stages the STL as Aperture_cm.stl because InputFile is a stem.
+
+d:Ge/World/HLX = 20 cm
+d:Ge/World/HLY = 20 cm
+d:Ge/World/HLZ = 20 cm
+s:Ge/World/Material = "Air"
+b:Ge/World/Invisible = "True"
+
+s:Ge/Aperture/Parent     = "World"
+s:Ge/Aperture/Material   = "Lead"
+s:Ge/Aperture/Type       = "TsCAD"
+s:Ge/Aperture/InputFile  = "Aperture_cm"
+s:Ge/Aperture/FileFormat = "stl"
+d:Ge/Aperture/Units      = 0.5 cm
+d:Ge/Aperture/TransX     = 4 cm
+d:Ge/Aperture/TransY     = 4 cm
+d:Ge/Aperture/TransZ     = -3 cm
+d:Ge/Aperture/RotX       = 0 deg
+d:Ge/Aperture/RotY       = 0 deg
+d:Ge/Aperture/RotZ       = 0 deg
+
+s:Ge/Phantom/Parent   = "World"
+s:Ge/Phantom/Material = "G4_WATER"
+s:Ge/Phantom/Type     = "TsBox"
+d:Ge/Phantom/HLX      = 5 cm
+d:Ge/Phantom/HLY      = 5 cm
+d:Ge/Phantom/HLZ      = 3 cm
+d:Ge/Phantom/TransZ   = 7 cm
+
+s:Sc/Dose/Quantity                  = "DoseToMedium"
+s:Sc/Dose/Component                 = "Phantom"
+b:Sc/Dose/OutputToConsole           = "FALSE"
+s:Sc/Dose/IfOutputFileAlreadyExists = "Overwrite"
+
+s:So/Example/Type                     = "Beam"
+s:So/Example/Component                = "World"
+s:So/Example/BeamParticle             = "proton"
+d:So/Example/BeamEnergy               = 150 MeV
+u:So/Example/BeamEnergySpread         = 0.757504
+s:So/Example/BeamPositionDistribution = "Flat"
+s:So/Example/BeamPositionCutoffShape  = "Ellipse"
+d:So/Example/BeamPositionCutoffX      = 3 cm
+d:So/Example/BeamPositionCutoffY      = 3 cm
+s:So/Example/BeamAngularDistribution  = "Gaussian"
+d:So/Example/BeamAngularCutoffX       = 90 deg
+d:So/Example/BeamAngularCutoffY       = 90 deg
+d:So/Example/BeamAngularSpreadX       = 0.0032 rad
+d:So/Example/BeamAngularSpreadY       = 0.0032 rad
+i:So/Example/NumberOfHistoriesInRun   = 1000
+
+sv:Ph/Default/Modules = 1 "g4em-standard_opt0"
+b:Ts/PauseBeforeQuit = "False"
+i:Ts/ShowHistoryCountAtInterval = 100

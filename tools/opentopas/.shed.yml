@@ -1,0 +1,25 @@
+name: suite_opentopas
+owner: ufz
+description: A suite of tools for OpenTOPAS Monte Carlo simulations
+long_description: |
+  Build a run bundle from separate experiment, STL geometry and include inputs,
+  validate it, run it headlessly in a pinned OpenTOPAS/Geant4 container with
+  Galaxy-controlled threads and seed, debundle the results into Galaxy
+  datasets, and build an HTML/PNG dose report. STL geometry uses Galaxy's
+  built-in datatype.
+categories:
+- Computational chemistry
+- Data Source
+- Visualization
+homepage_url: https://github.com/OpenTOPAS/OpenTOPAS
+remote_repository_url: https://github.com/Helmholtz-UFZ/galaxy-tools/tree/main/tools/opentopas
+type: unrestricted
+auto_tool_repositories:
+  name_template: "{{ tool_id }}"
+  description_template: "Wrapper for OpenTOPAS: {{ tool_name }}."
+suite:
+  name: suite_opentopas
+  description: A suite of tools for OpenTOPAS Monte Carlo simulations.
+  long_description: |
+    OpenTOPAS wrappers for building and validating a run bundle, running it
+    headlessly, debundling the results and building a dose report.

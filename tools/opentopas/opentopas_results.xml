@@ -1,0 +1,101 @@
+<tool id="opentopas_results" name="OpenTOPAS results" version="0.1.0" profile="23.0">
+    <description>debundle OpenTOPAS outputs into Galaxy datasets</description>
+
+    <requirements>
+        <requirement type="package" version="3.12">python</requirement>
+        <container type="docker">python:3.12-slim</container>
+    </requirements>
+
+    <command detect_errors="exit_code"><![CDATA[
+mkdir -p results &&
+python3 '$__tool_directory__/opentopas_results.py'
+    --input '$input'
+    --output-dir .
+    --results-dir results
+    --summary '$summary'
+    --manifest '$manifest'
+    --log-output '$topas_log'
+#if $create_archive:
+    --create-archive
+    --archive '$results_archive'
+#end if
+    ]]></command>
+
+    <inputs>
+        <param name="input" type="data" format="tgz" label="OpenTOPAS transport archive"
+               help="Output of the OpenTOPAS run tool."/>
+        <param name="create_archive" type="boolean" checked="false"
+               label="Also create a downloadable results archive"/>
+    </inputs>
+
+    <outputs>
+        <collection name="results" type="list" label="OpenTOPAS result files">
+            <discover_datasets pattern="__name_and_ext__" directory="results" visible="false"/>
+        </collection>
+        <data name="summary" format="csv" label="OpenTOPAS results summary"/>
+        <data name="manifest" format="json" label="OpenTOPAS results manifest"/>
+        <data name="topas_log" format="txt" label="OpenTOPAS log"/>
+        <data name="results_archive" format="tgz" label="OpenTOPAS result files (archive)">
+            <filter>create_archive</filter>
+        </data>
+    </outputs>
+
+    <tests>
+        <test expect_num_outputs="4">
+            <param name="input" value="batchjob1-results.tgz" ftype="tgz"/>
+            <param name="create_archive" value="false"/>
+            <output_collection name="results" type="list">
+                <element name="DoseAtPhantomForSeed1" file="expected/DoseAtPhantomForSeed1.csv" ftype="csv"/>
+                <element name="extra" file="expected/extra.txt" ftype="txt"/>
+            </output_collection>
+            <output name="summary" ftype="csv">
+                <assert_contents>
+                    <has_text text="dataset_name,source_path,category,extension,bytes,sha256"/>
+                    <has_text text="DoseAtPhantomForSeed1.csv"/>
+                    <has_text text="extra.txt"/>
+                </assert_contents>
+            </output>
+            <output name="manifest" ftype="json">
+                <assert_contents>
+                    <has_text text='"status": "ok"'/>
+                    <has_text text='"file_count": 2'/>
+                    <has_text text='"log_found": true'/>
+                </assert_contents>
+            </output>
+            <output name="topas_log" ftype="txt">
+                <assert_contents>
+                    <has_text text="TOPAS 4.3 test fixture log"/>
+                </assert_contents>
+            </output>
+        </test>
+        <test expect_num_outputs="5">
+            <param name="input" value="batchjob1-results.tgz" ftype="tgz"/>
+            <param name="create_archive" value="true"/>
+            <output name="results_archive" ftype="tgz">
+                <assert_contents>
+                    <has_size min="100" max="20000"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+
+    <help><![CDATA[
+**What this tool does**
+
+Takes the transport TAR.GZ produced by **OpenTOPAS run** and debundles it into a
+Galaxy list collection of individual result files. It also writes:
+
+* ``summary.csv`` — one row per file with category, size and SHA-256;
+* ``manifest.json`` — source checksum, file inventory and log provenance;
+* ``topas.log`` — the captured OpenTOPAS log;
+* optionally ``results.tgz`` — a single download archive.
+
+Nested output directories are flattened with ``__`` separators only when two
+files would otherwise collide. The log is kept as a separate dataset rather
+than mixed into the result collection.
+    ]]></help>
+    <citations>
+        <citation type="doi">10.1118/1.4758060</citation>
+    </citations>
+
+</tool>

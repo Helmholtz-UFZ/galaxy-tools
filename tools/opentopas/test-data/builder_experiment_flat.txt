@@ -1,0 +1,14 @@
+# Flat CAD fixture for opentopas_bundle_build (no includes).
+d:Ge/World/HLX = 1 cm
+d:Ge/World/HLY = 1 cm
+d:Ge/World/HLZ = 1 cm
+
+s:Ge/Phantom/Parent     = "World"
+s:Ge/Phantom/Material   = "Water"
+s:Ge/Phantom/Type       = "TsCAD"
+s:Ge/Phantom/InputFile  = "phantom"
+s:Ge/Phantom/FileFormat = "stl"
+d:Ge/Phantom/Units      = 1 cm
+
+i:Ts/NumberOfThreads = 1
+i:Ts/Seed = 1

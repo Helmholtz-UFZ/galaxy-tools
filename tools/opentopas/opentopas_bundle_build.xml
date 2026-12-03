@@ -1,0 +1,173 @@
+<tool id="opentopas_bundle_build" name="OpenTOPAS bundle build" version="0.1.0" profile="23.0">
+    <description>build a run bundle from separate experiment, geometry and include inputs</description>
+
+    <requirements>
+        <requirement type="package" version="3.12">python</requirement>
+        <container type="docker">python:3.12-slim</container>
+    </requirements>
+
+    <command detect_errors="exit_code"><![CDATA[
+python3 '$__tool_directory__/opentopas_bundle_build.py'
+    --experiment '$experiment'
+    --experiment-name '$experiment.element_identifier'
+#if $geometry
+    --geometry '$geometry'
+    --geometry-name '$geometry.element_identifier'
+#end if
+#if $geometry_stem
+    --geometry-stem '$geometry_stem'
+#end if
+#if $includes
+    --includes '$includes'
+    --includes-name '$includes.element_identifier'
+#end if
+#if $assets
+    --assets '$assets'
+    --assets-name '$assets.element_identifier'
+#end if
+    --output '$bundle'
+    --report '$build_report'
+    ]]></command>
+
+    <inputs>
+        <param name="experiment" type="data" format="txt"
+               label="Top-level OpenTOPAS parameter file"
+               help="The experiment deck. It is copied into the bundle as run.txt; its original Galaxy name is kept in the build report."/>
+        <param name="geometry" type="data" format="stl,binary,data,txt" optional="true"
+               label="STL geometry"
+               help="Optional STL file. Use the suite's stl datatype when it is registered; binary, data and txt remain accepted as fallbacks. The STL container is validated by the tool."/>
+        <param name="geometry_stem" type="text" optional="true"
+               label="Geometry stem override"
+               help="Optional. If set, it must match the deck's TsCAD InputFile value (without .stl)."/>
+        <param name="includes" type="data" format="tgz,zip" optional="true"
+               label="Include and asset archive"
+               help="Optional TAR.GZ or ZIP with include files and other assets. Relative paths are preserved; a single top-level archive directory is stripped."/>
+        <param name="assets" type="data" format="tgz,zip" optional="true"
+               label="DICOM or phase-space archive"
+               help="Optional TAR.GZ or ZIP with large data such as a DICOM series directory or phase-space files. Extracted with the same safety checks."/>
+    </inputs>
+
+    <outputs>
+        <data name="bundle" format="tgz" label="OpenTOPAS run bundle"/>
+        <data name="build_report" format="json" label="Bundle build report"/>
+    </outputs>
+
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="experiment" value="builder_experiment_flat.txt" ftype="txt"/>
+            <param name="geometry" value="builder_geometry.stl" ftype="stl"/>
+            <output name="bundle" ftype="tgz">
+                <assert_contents>
+                    <has_size min="200" max="5000"/>
+                </assert_contents>
+            </output>
+            <output name="build_report" ftype="json">
+                <assert_contents>
+                    <has_text text='"status": "valid"'/>
+                    <has_text text='"top_parameter": "run.txt"'/>
+                    <has_text text='"archive_path": "phantom.stl"'/>
+                    <has_text text='"format": "binary"'/>
+                    <has_text text='"policy": "staged"'/>
+                </assert_contents>
+            </output>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="experiment" value="builder_experiment_nested.txt" ftype="txt"/>
+            <param name="includes" value="builder_includes.tgz" ftype="tgz"/>
+            <output name="bundle" ftype="tgz">
+                <assert_contents>
+                    <has_size min="200" max="5000"/>
+                </assert_contents>
+            </output>
+            <output name="build_report" ftype="json">
+                <assert_contents>
+                    <has_text text='"status": "valid"'/>
+                    <has_text text='"archive_path": "sub/geo.txt"'/>
+                    <has_text text='"archive_path": "sub/materials.txt"'/>
+                    <has_text text='"file_count": 2'/>
+                </assert_contents>
+            </output>
+        </test>
+        <test expect_failure="true">
+            <param name="experiment" value="builder_experiment_missing.txt" ftype="txt"/>
+        </test>
+        <test expect_failure="true">
+            <param name="experiment" value="builder_experiment_stem_mismatch.txt" ftype="txt"/>
+            <param name="geometry" value="builder_geometry.stl" ftype="binary"/>
+            <param name="geometry_stem" value="actual"/>
+        </test>
+        <test expect_failure="true">
+            <param name="experiment" value="builder_experiment_multistem.txt" ftype="txt"/>
+            <param name="geometry" value="builder_geometry.stl" ftype="binary"/>
+        </test>
+        <test expect_failure="true">
+            <param name="experiment" value="builder_experiment_stl_suffix.txt" ftype="txt"/>
+            <param name="geometry" value="builder_geometry.stl" ftype="binary"/>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="experiment" value="builder_experiment_flat.txt" ftype="txt"/>
+            <param name="geometry" value="builder_geometry_ascii.stl" ftype="binary"/>
+            <param name="geometry_stem" value="phantom"/>
+            <output name="bundle" ftype="tgz">
+                <assert_contents>
+                    <has_size min="200" max="5000"/>
+                </assert_contents>
+            </output>
+            <output name="build_report" ftype="json">
+                <assert_contents>
+                    <has_text text='"status": "valid"'/>
+                    <has_text text='"geometry_stem_override": "phantom"'/>
+                    <has_text text='"format": "ascii"'/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help><![CDATA[
+**What this tool does**
+
+Builds the normalised TAR.GZ that **OpenTOPAS setup validate** and
+**OpenTOPAS run** consume, but from separate, visible Galaxy inputs instead of
+a hand-made archive:
+
+* the experiment deck, copied to ``run.txt``;
+* one optional STL geometry file;
+* an optional include/asset archive;
+* an optional DICOM/phase-space archive.
+
+The output is byte-compatible with the validator's archive contract: sorted
+members, ``mtime=0``, ``uid/gid=0`` and fixed modes.
+
+**The STL stem rule**
+
+``TsCAD`` treats ``Ge/.../InputFile`` as a stem and appends ``.stl``. A deck with
+``InputFile = "phantom"`` therefore needs a file named ``phantom.stl``. The
+builder reads that stem from the deck and stages the uploaded geometry under it.
+Writing ``InputFile = "phantom.stl"`` is rejected with guidance, because TOPAS
+would open ``phantom.stl.stl``.
+
+If the deck has no ``TsCAD`` STL component, no geometry is staged. If it declares
+several distinct STL stems, the build is rejected: upload a prepared archive for
+multi-CAD decks instead.
+
+**Include layout**
+
+``includeFile`` is resolved by TOPAS against the working directory (the bundle
+root), not against the including file. Keep include specs root-relative, for
+example ``includeFile = "sub/materials.txt"``. A single top-level directory in
+an input archive is stripped. Include files already inside an ``includes``
+archive are only searched once; the builder does not replace or rewrite the
+deck.
+
+**Limitations**
+
+Galaxy's built-in ``stl`` datatype is the preferred format for the geometry
+input; ``binary``, ``data`` and ``txt`` remain accepted as fallbacks. The tool
+checks the STL container itself, so a mislabelled upload is still rejected.
+DICOM directories must be supplied inside an archive and the directory name must
+survive extraction; see the README for the single-top-directory caveat.
+    ]]></help>
+
+    <citations>
+        <citation type="doi">10.1118/1.4758060</citation>
+    </citations>
+</tool>

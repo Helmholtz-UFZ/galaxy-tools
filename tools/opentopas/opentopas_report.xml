@@ -1,0 +1,133 @@
+<tool id="opentopas_report" name="OpenTOPAS report" version="0.2.0" profile="23.0">
+    <description>build a dose report and figures from OpenTOPAS output</description>
+
+    <requirements>
+        <requirement type="package" version="3.12">python</requirement>
+        <requirement type="package" version="3.10">matplotlib</requirement>
+    </requirements>
+
+    <command detect_errors="exit_code"><![CDATA[
+bash '$__tool_directory__/opentopas_report.sh'
+    --input '$input'
+    --html '$report_html'
+    --profile '$profile_csv'
+    --summary '$report_summary'
+    --png '$profile_png'
+    --svg '$profile_svg'
+    ]]></command>
+
+    <inputs>
+        <param name="input" type="data" format="tgz" label="OpenTOPAS transport archive"
+               help="Output of the OpenTOPAS run tool. This is the same archive consumed by OpenTOPAS results."/>
+    </inputs>
+
+    <outputs>
+        <data name="report_html" format="html" label="OpenTOPAS report (HTML)"/>
+        <data name="profile_png" format="png" label="OpenTOPAS profile (PNG)"/>
+        <data name="profile_svg" format="svg" label="OpenTOPAS profile (SVG)"/>
+        <data name="profile_csv" format="csv" label="OpenTOPAS profile (normalised CSV)"/>
+        <data name="report_summary" format="json" label="OpenTOPAS report summary"/>
+    </outputs>
+
+    <tests>
+        <test expect_num_outputs="5">
+            <param name="input" value="depthdose-results.tgz" ftype="tgz"/>
+            <output name="report_html" ftype="html">
+                <assert_contents>
+                    <has_text text="TOPAS dose report"/>
+                    <has_text text="DoseAtPhantom"/>
+                    <has_text text="Bragg peak"/>
+                    <has_text text="data:image/png;base64"/>
+                </assert_contents>
+            </output>
+            <output name="profile_png" ftype="png">
+                <assert_contents>
+                    <has_size min="5000"/>
+                </assert_contents>
+            </output>
+            <output name="profile_svg" ftype="svg">
+                <assert_contents>
+                    <has_text text="Bragg peak"/>
+                    <has_text text="relative dose"/>
+                </assert_contents>
+            </output>
+            <output name="profile_csv" ftype="csv">
+                <assert_contents>
+                    <has_text text="position,dose_gy,relative_dose_pct"/>
+                    <has_text text="19.0"/>
+                </assert_contents>
+            </output>
+            <output name="report_summary" ftype="json">
+                <assert_contents>
+                    <has_text text='"status": "ok"'/>
+                    <has_text text='"mode": "profile"'/>
+                    <has_text text='"peak_position": 19.0'/>
+                    <has_text text='"histories": 5000'/>
+                </assert_contents>
+            </output>
+        </test>
+        <test expect_num_outputs="5">
+            <param name="input" value="scalar-results.tgz" ftype="tgz"/>
+            <output name="report_html" ftype="html">
+                <assert_contents>
+                    <has_text text="TOPAS dose report"/>
+                    <has_text text="Integrated score"/>
+                    <has_text text="no spatial bins"/>
+                </assert_contents>
+            </output>
+            <output name="profile_png" ftype="png">
+                <assert_contents>
+                    <has_size min="3000"/>
+                </assert_contents>
+            </output>
+            <output name="profile_csv" ftype="csv">
+                <assert_contents>
+                    <has_text text="metric,value"/>
+                    <has_text text="integrated_value"/>
+                </assert_contents>
+            </output>
+            <output name="report_summary" ftype="json">
+                <assert_contents>
+                    <has_text text='"status": "ok"'/>
+                    <has_text text='"mode": "scalar"'/>
+                    <has_text text='"histories": 10'/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+
+    <help><![CDATA[
+**What this tool does**
+
+Takes the transport TAR.GZ produced by **OpenTOPAS run** and turns the binned
+scorer output into a report a domain scientist can read:
+
+* ``report.html`` — a self-contained report with an embedded PNG, scorer
+  metadata, run provenance and a table of values;
+* ``profile.png`` / ``profile.svg`` — the same figure as standalone Galaxy
+  datasets for the image viewer;
+* ``profile.csv`` — a normalised table (position, dose, relative dose) that can
+  also be fed into Galaxy's chart visualisations;
+* ``report.json`` — scorer, component, quantity, bins, peak position, maximum
+  and total dose, histories, threads, seed and OpenTOPAS/Geant4 versions.
+
+The tool understands the OpenTOPAS comment header (scorer, component, quantity,
+bin counts and bin widths) and the comma-separated binned rows. A one-axis
+scorer becomes a depth profile with a normalised panel and a log-scale absolute
+panel; a two-axis scorer becomes a map; a three-axis scorer is shown as a
+central slice. A scorer without bins is reported as one integrated value.
+
+**Requirement**
+
+Matplotlib is a declared tool requirement. On a conda-based Galaxy it is
+installed with the tool. On a container-based Galaxy, use an image that
+includes matplotlib. The local showcase service provides it through
+``galaxy/.venv-report``.
+
+The report is a demonstration of the workflow, not a clinical dose
+calculation.
+    ]]></help>
+    <citations>
+        <citation type="doi">10.1118/1.4758060</citation>
+    </citations>
+</tool>

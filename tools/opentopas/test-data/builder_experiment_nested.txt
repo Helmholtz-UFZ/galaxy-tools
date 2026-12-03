@@ -1,0 +1,6 @@
+# Nested-include fixture for opentopas_bundle_build.
+# TOPAS resolves includeFile against the working directory (bundle root),
+# so sub/geo.txt must name sub/materials.txt from the root.
+includeFile = "sub/geo.txt"
+i:Ts/NumberOfThreads = 1
+i:Ts/Seed = 1

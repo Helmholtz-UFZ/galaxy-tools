@@ -23,7 +23,11 @@ metguild
 #if $run_mode == '--full':
     cp metguild_run/08_workflow_provenance/*_workflow_provenance.html '$html_report' &&
 #end if
-python -m zipfile -c '$archive' metguild_run
+#if $output_options.return_archive:
+    python -m zipfile -c '$archive' metguild_run
+#else:
+    true
+#end if
 ]]></command>
     <inputs>
         <param name="matrix" type="data" format="csv,tsv,tabular" label="Genome-by-feature annotation matrix" help="CSV or TSV file containing a Genomes column and numeric feature columns. The number of genomes can vary between datasets."/>
@@ -39,17 +43,72 @@ python -m zipfile -c '$archive' metguild_run
             <option value="--clustering-only">Stop after clustering (Steps 1-3)</option>
             <option value="--step1-only">Only preprocess and optimize k (Step 1)</option>
         </param>
+        <section name="output_options" title="Output options" expanded="false">
+            <param name="return_k_plots" type="boolean" checked="true" label="Return candidate-k optimization plots" help="Provide the Step 1 optimization figures as a Galaxy dataset collection."/>
+            <param name="return_clusters" type="boolean" checked="true" label="Return cluster assignment tables" help="Provide KMeans and hierarchical clustering assignments as Galaxy dataset collections (Steps 2-3)."/>
+            <param name="return_stats" type="boolean" checked="true" label="Return statistical screening tables" help="Provide filtered statistical results and significant-feature matrices for each clustering solution (Step 4)."/>
+            <param name="return_correlations" type="boolean" checked="false" label="Return filtered correlation tables" help="Provide the three classes of filtered correlation results (Steps 5-7); complete workflow only."/>
+            <param name="return_network" type="boolean" checked="true" label="Return network tables" help="Provide the network edge lists, node attribute tables, and network summary (Step 8); complete workflow only."/>
+            <param name="return_archive" type="boolean" checked="false" label="Return complete ZIP archive" help="Optional: include every intermediate file, figure, and the original full HTML report directory for offline use."/>
+        </section>
     </inputs>
     <outputs>
-        <data name="archive" format="zip" label="${tool.name} on ${on_string}: results archive"/>
-        <data name="manifest" format="json" from_work_dir="metguild_run/manifests/optimal_k_values.json"/>
+        <data name="manifest" format="json" from_work_dir="metguild_run/manifests/optimal_k_values.json" label="${tool.name} on ${on_string}: candidate-k manifest"/>
+        <collection name="k_plots" type="list" label="${tool.name} on ${on_string}: candidate-k optimization figures">
+            <filter>output_options['return_k_plots']</filter>
+            <discover_datasets directory="metguild_run/02_k_optimization" pattern="(?P&lt;identifier_0&gt;.+)\.png$" format="png" visible="true"/>
+        </collection>
+        <collection name="kmeans_clusters" type="list" label="${tool.name} on ${on_string}: KMeans cluster assignments">
+            <filter>run_mode != '--step1-only' and output_options['return_clusters']</filter>
+            <discover_datasets directory="metguild_run/03_04_clustering/01_kmeans" recurse="true" pattern="(?P&lt;identifier_0&gt;.+)_KM\.csv$" format="csv" visible="true"/>
+        </collection>
+        <collection name="hierarchical_clusters" type="list" label="${tool.name} on ${on_string}: hierarchical cluster assignments">
+            <filter>run_mode != '--step1-only' and output_options['return_clusters']</filter>
+            <discover_datasets directory="metguild_run/03_04_clustering/02_hierarchical" recurse="true" pattern="(?P&lt;identifier_0&gt;.+)_HC\.csv$" format="csv" visible="true"/>
+        </collection>
+        <collection name="filtered_statistics" type="list" label="${tool.name} on ${on_string}: filtered statistical results">
+            <filter>run_mode in ('--through-step4', '--full') and output_options['return_stats']</filter>
+            <discover_datasets directory="metguild_run/05_stat_analysis" recurse="true" pattern="(?P&lt;identifier_0&gt;.+)_(?:chi_filtered_results|anova_filtered_results)\.csv$" format="csv" visible="true"/>
+        </collection>
+        <collection name="significant_feature_matrices" type="list" label="${tool.name} on ${on_string}: significant feature matrices">
+            <filter>run_mode in ('--through-step4', '--full') and output_options['return_stats']</filter>
+            <discover_datasets directory="metguild_run/05_stat_analysis" recurse="true" pattern="(?P&lt;identifier_0&gt;.+)_(?:chi_stat_sig|anova_stat_significant)\.csv$" format="csv" visible="true"/>
+        </collection>
+        <collection name="feature_feature_correlations" type="list" label="${tool.name} on ${on_string}: filtered feature-feature correlations">
+            <filter>run_mode == '--full' and output_options['return_correlations']</filter>
+            <discover_datasets directory="metguild_run/06_correlation/01_featurevsfeature_correlation" recurse="true" pattern="(?P&lt;identifier_0&gt;.+)_filtered_corr_pvals\.csv$" format="csv" visible="true"/>
+        </collection>
+        <collection name="feature_cluster_correlations" type="list" label="${tool.name} on ${on_string}: filtered feature-cluster correlations">
+            <filter>run_mode == '--full' and output_options['return_correlations']</filter>
+            <discover_datasets directory="metguild_run/06_correlation/02_featurevscluster_correlation" recurse="true" pattern="(?P&lt;identifier_0&gt;.+)_filtered_corr_pvalues_long\.csv$" format="csv" visible="true"/>
+        </collection>
+        <collection name="cluster_cluster_correlations" type="list" label="${tool.name} on ${on_string}: filtered cluster-cluster correlations">
+            <filter>run_mode == '--full' and output_options['return_correlations']</filter>
+            <discover_datasets directory="metguild_run/06_correlation/03_clustervscluster_correlation" recurse="true" pattern="(?P&lt;identifier_0&gt;.+)_filtered_results\.csv$" format="csv" visible="true"/>
+        </collection>
+        <collection name="edge_lists" type="list" label="${tool.name} on ${on_string}: network edge lists">
+            <filter>run_mode == '--full' and output_options['return_network']</filter>
+            <discover_datasets directory="metguild_run/07_network_construction/edge_lists" pattern="(?P&lt;identifier_0&gt;.+)_edge_list\.csv$" format="csv" visible="true"/>
+        </collection>
+        <collection name="node_attributes" type="list" label="${tool.name} on ${on_string}: network node attributes">
+            <filter>run_mode == '--full' and output_options['return_network']</filter>
+            <discover_datasets directory="metguild_run/07_network_construction/nodes_attributes" pattern="(?P&lt;identifier_0&gt;.+)_node_attributes\.csv$" format="csv" visible="true"/>
+        </collection>
+        <data name="network_summary" format="csv" from_work_dir="metguild_run/07_network_construction/01_edge_list_merge_summary.csv" label="${tool.name} on ${on_string}: network construction summary">
+            <filter>run_mode == '--full' and output_options['return_network']</filter>
+        </data>
         <data name="html_report" format="html" from_work_dir="metguild_report.html" label="${tool.name} on ${on_string}: workflow provenance report">
             <filter>run_mode == '--full'</filter>
         </data>
+        <data name="archive" format="zip" label="${tool.name} on ${on_string}: complete results archive">
+            <filter>output_options['return_archive']</filter>
+        </data>
     </outputs>
     <tests>
-        <!-- Test 1: previously validated Step 1 binary smoke test, MAX_K=6. -->
-        <test expect_num_outputs="2">
+        <test expect_num_outputs="3">
+            <section name="output_options">
+                <param name="return_archive" value="true"/>
+            </section>
             <param name="matrix" value="binary_matrix.csv" ftype="csv"/>
             <param name="matrix_type" value="binary"/>
             <param name="max_k" value="6"/>
@@ -66,9 +125,9 @@ python -m zipfile -c '$archive' metguild_run
                     <has_archive_member path="metguild_run/manifests/optimal_k_values\.json$"/>
                 </assert_contents>
             </output>
+            <output_collection name="k_plots" count="2"/>
         </test>
-        <!-- Test 2: full binary workflow with taxonomy and standard MAX_K=15. -->
-        <test expect_num_outputs="3">
+        <test expect_num_outputs="10">
             <param name="matrix" value="binary_matrix.csv" ftype="csv"/>
             <param name="matrix_type" value="binary"/>
             <param name="max_k" value="15"/>
@@ -80,28 +139,21 @@ python -m zipfile -c '$archive' metguild_run
                     <has_json_property_with_value property="n_genomes" value="127"/>
                 </assert_contents>
             </output>
-            <output name="archive" ftype="zip">
-                <assert_contents>
-                    <has_archive_member path="metguild_run/inputs/.+"/>
-                    <has_archive_member path="metguild_run/03_04_clustering/taxonomy/taxonomy_manifest\.json$"/>
-                    <has_archive_member path="metguild_run/05_stat_analysis/.+\.csv$"/>
-                    <has_archive_member path="metguild_run/06_correlation/.+\.csv$"/>
-                    <has_archive_member path="metguild_run/07_network_construction/network_construction_manifest\.json$"/>
-                    <has_archive_member path="metguild_run/07_network_construction/edge_lists/.+\.csv$"/>
-                    <has_archive_member path="metguild_run/07_network_construction/nodes_attributes/.+\.csv$"/>
-                    <has_archive_member path="metguild_run/08_workflow_provenance/[^/]+_workflow_provenance\.db$"/>
-                    <has_archive_member path="metguild_run/08_workflow_provenance/[^/]+_workflow_provenance\.sql$"/>
-                    <has_archive_member path="metguild_run/08_workflow_provenance/[^/]+_workflow_provenance\.html$"/>
-                </assert_contents>
-            </output>
             <output name="html_report" ftype="html">
                 <assert_contents>
                     <has_text text="MetGuild"/>
                 </assert_contents>
             </output>
+            <output_collection name="k_plots" count="2"/>
+            <output_collection name="kmeans_clusters" min="1"/>
+            <output_collection name="hierarchical_clusters" min="1"/>
+            <output_collection name="filtered_statistics" min="1"/>
+            <output_collection name="significant_feature_matrices" min="1"/>
+            <output_collection name="edge_lists" min="1"/>
+            <output_collection name="node_attributes" min="1"/>
+            <output name="network_summary" ftype="csv"/>
         </test>
-        <!-- Test 3: full proportional workflow with taxonomy. -->
-        <test expect_num_outputs="3">
+        <test expect_num_outputs="10">
             <param name="matrix" value="proportional_matrix.tsv" ftype="tabular"/>
             <param name="matrix_type" value="proportion"/>
             <param name="max_k" value="15"/>
@@ -114,27 +166,25 @@ python -m zipfile -c '$archive' metguild_run
                     <has_json_property_with_value property="n_genomes" value="127"/>
                 </assert_contents>
             </output>
-            <output name="archive" ftype="zip">
-                <assert_contents>
-                    <has_archive_member path="metguild_run/03_04_clustering/taxonomy/taxonomy_manifest\.json$"/>
-                    <has_archive_member path="metguild_run/05_stat_analysis/.+\.csv$"/>
-                    <has_archive_member path="metguild_run/06_correlation/.+\.csv$"/>
-                    <has_archive_member path="metguild_run/07_network_construction/network_construction_manifest\.json$"/>
-                    <has_archive_member path="metguild_run/07_network_construction/edge_lists/.+\.csv$"/>
-                    <has_archive_member path="metguild_run/07_network_construction/nodes_attributes/.+\.csv$"/>
-                    <has_archive_member path="metguild_run/08_workflow_provenance/[^/]+_workflow_provenance\.db$"/>
-                    <has_archive_member path="metguild_run/08_workflow_provenance/[^/]+_workflow_provenance\.sql$"/>
-                    <has_archive_member path="metguild_run/08_workflow_provenance/[^/]+_workflow_provenance\.html$"/>
-                </assert_contents>
-            </output>
             <output name="html_report" ftype="html">
                 <assert_contents>
                     <has_text text="MetGuild"/>
                 </assert_contents>
             </output>
+            <output_collection name="k_plots" count="2"/>
+            <output_collection name="kmeans_clusters" min="1"/>
+            <output_collection name="hierarchical_clusters" min="1"/>
+            <output_collection name="filtered_statistics" min="1"/>
+            <output_collection name="significant_feature_matrices" min="1"/>
+            <output_collection name="edge_lists" min="1"/>
+            <output_collection name="node_attributes" min="1"/>
+            <output name="network_summary" ftype="csv"/>
         </test>
-        <!-- Test 4: full binary workflow, deliberately omitting taxonomy. -->
-        <test expect_num_outputs="3">
+        <test expect_num_outputs="14">
+            <section name="output_options">
+                <param name="return_correlations" value="true"/>
+                <param name="return_archive" value="true"/>
+            </section>
             <param name="matrix" value="binary_matrix.csv" ftype="csv"/>
             <param name="matrix_type" value="binary"/>
             <param name="max_k" value="15"/>
@@ -157,9 +207,22 @@ python -m zipfile -c '$archive' metguild_run
                     <has_text text="MetGuild"/>
                 </assert_contents>
             </output>
+            <output_collection name="k_plots" count="2"/>
+            <output_collection name="kmeans_clusters" min="1"/>
+            <output_collection name="hierarchical_clusters" min="1"/>
+            <output_collection name="filtered_statistics" min="1"/>
+            <output_collection name="significant_feature_matrices" min="1"/>
+            <output_collection name="feature_feature_correlations" min="1"/>
+            <output_collection name="feature_cluster_correlations" min="1"/>
+            <output_collection name="cluster_cluster_correlations" min="1"/>
+            <output_collection name="edge_lists" min="1"/>
+            <output_collection name="node_attributes" min="1"/>
+            <output name="network_summary" ftype="csv"/>
         </test>
-        <!-- Test 5: independent, user-selected MAX_K=20 (not fixed at 15). -->
-        <test expect_num_outputs="2">
+        <test expect_num_outputs="1">
+            <section name="output_options">
+                <param name="return_k_plots" value="false"/>
+            </section>
             <param name="matrix" value="binary_matrix.csv" ftype="csv"/>
             <param name="matrix_type" value="binary"/>
             <param name="max_k" value="20"/>
@@ -170,11 +233,36 @@ python -m zipfile -c '$archive' metguild_run
                     <has_json_property_with_value property="max_k_is_exclusive" value="true"/>
                 </assert_contents>
             </output>
-            <output name="archive" ftype="zip">
+        </test>
+        <test expect_num_outputs="6">
+            <param name="matrix" value="binary_matrix.csv" ftype="csv"/>
+            <param name="matrix_type" value="binary"/>
+            <param name="max_k" value="15"/>
+            <param name="run_mode" value="--through-step4"/>
+            <output name="manifest" ftype="json">
                 <assert_contents>
-                    <has_archive_member path="metguild_run/manifests/optimal_k_values\.json$"/>
+                    <has_json_property_with_value property="requested_max_k" value="15"/>
                 </assert_contents>
             </output>
+            <output_collection name="k_plots" count="2"/>
+            <output_collection name="kmeans_clusters" min="1"/>
+            <output_collection name="hierarchical_clusters" min="1"/>
+            <output_collection name="filtered_statistics" min="1"/>
+            <output_collection name="significant_feature_matrices" min="1"/>
+        </test>
+        <test expect_num_outputs="4">
+            <param name="matrix" value="binary_matrix.csv" ftype="csv"/>
+            <param name="matrix_type" value="binary"/>
+            <param name="max_k" value="15"/>
+            <param name="run_mode" value="--clustering-only"/>
+            <output name="manifest" ftype="json">
+                <assert_contents>
+                    <has_json_property_with_value property="requested_max_k" value="15"/>
+                </assert_contents>
+            </output>
+            <output_collection name="k_plots" count="2"/>
+            <output_collection name="kmeans_clusters" min="1"/>
+            <output_collection name="hierarchical_clusters" min="1"/>
         </test>
     </tests>
     <help><![CDATA[
@@ -238,24 +326,37 @@ increase computation time.
 
 **Execution modes and output availability**
 
-The default ``Complete workflow`` mode runs Steps 1-9 and generates a
-ZIP results archive, candidate-k JSON manifest, and separate HTML workflow
-provenance report. The HTML report is created only at Step 9.
+The candidate-k JSON manifest is always returned. The ``Output options``
+section lets you select which additional results appear in the Galaxy history:
 
-When ``Step 1 only``, ``Clustering only`` or ``Statistical screening only``
-is selected, the workflow intentionally stops before Step 9. In these
-cases Galaxy produces the ZIP archive and candidate-k manifest, but no
-HTML provenance report; its absence is expected, not an error.
+- Candidate-k optimization figures (PNG collection, all modes).
+- KMeans and hierarchical cluster-assignment tables (CSV collections,
+  available after Steps 2-3).
+- Filtered statistical results and significant-feature matrices (CSV
+  collections, available after Step 4).
+- Filtered feature-feature, feature-cluster and cluster-cluster correlation
+  tables (CSV collections, available during complete runs).
+- Final network edge lists, network node attributes (CSV collections) and
+  network construction summary (CSV dataset, complete runs).
+- Complete results ZIP archive (optional and disabled by default).
 
-If the full workflow fails before Step 9 completes, Galaxy reports a failed
+The default ``Complete workflow`` mode runs Steps 1-9 and also generates a
+separate HTML workflow provenance report. The HTML report is created only
+at Step 9; it is intentionally absent in early-stop modes and its absence
+does not signify an error.
+
+If the full workflow fails before Step 9 finishes, Galaxy reports a failed
 job rather than a successful run without provenance.
 
-The HTML workflow map is also contained in the ZIP archive, alongside its
-underlying result files. Its interactive content may be restricted by
-Galaxy's HTML security settings, and links from the separate HTML dataset
-to individual result files may not resolve. To use all report links,
-extract the ZIP archive and open the HTML report from its original folder:
-``08_workflow_provenance/``.
+The HTML workflow report embeds its graph data but links to external
+figures and result files through relative paths. Its interactive content
+may be restricted by Galaxy HTML security settings. To use all of these
+links, request the optional complete ZIP archive and open the HTML report
+from its original folder ``08_workflow_provenance/`` after extraction.
+
+If you need intermediate artifacts not exposed by the dataset collections,
+select the complete ZIP archive. Turning off an output option changes only
+which datasets Galaxy returns; it does not skip MetGuild analysis stages.
 
 MetGuild constructs metabolic association networks; expert-guided
 biological interpretation of the modules as metabolic guilds is a

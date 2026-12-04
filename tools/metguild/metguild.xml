@@ -4,20 +4,47 @@
         <requirement type="package" version="0.1.0">metguild</requirement>
     </requirements>
     <command detect_errors="exit_code"><![CDATA[
+#import re
 #if $matrix.ext == "csv":
     #set input_format = "csv"
 #else:
     #set input_format = "tsv"
 #end if
+
+## Use the Galaxy-visible name instead of the internal dataset path.
+## Remove a known extension, replace unsafe characters, and limit length.
+## Stage via hard links (or copies across filesystems), not symlinks: MetGuild
+## resolves provenance input paths, and symlinks expose Galaxy UUID filenames.
+#set $matrix_label = re.sub(r'[^A-Za-z0-9._-]', '_', re.sub(r'(?i)\.(csv|tsv|tabular)$', '', str($matrix.element_identifier))).strip('._')[:80]
+#if not $matrix_label:
+    #set $matrix_label = 'input'
+#end if
+#set $matrix_filename = 'matrix_' + $matrix_label + '.' + $input_format
+(ln -L '$matrix' '$matrix_filename' 2>/dev/null || cp '$matrix' '$matrix_filename') &&
+
+#if $taxonomy:
+    #set $taxonomy_label = re.sub(r'[^A-Za-z0-9._-]', '_', re.sub(r'(?i)\.(csv|tsv|tabular)$', '', str($taxonomy.element_identifier))).strip('._')[:80]
+    #if not $taxonomy_label:
+        #set $taxonomy_label = 'input'
+    #end if
+    #if $taxonomy.ext == 'csv':
+        #set $taxonomy_format = 'csv'
+    #else:
+        #set $taxonomy_format = 'tsv'
+    #end if
+    #set $taxonomy_filename = 'taxonomy_' + $taxonomy_label + '.' + $taxonomy_format
+    (ln -L '$taxonomy' '$taxonomy_filename' 2>/dev/null || cp '$taxonomy' '$taxonomy_filename') &&
+#end if
+
 metguild
-    '$matrix'
+    '$matrix_filename'
     '$max_k'
     --matrix-type '$matrix_type'
     --input-format '$input_format'
     '$run_mode'
     --output-dir metguild_run
     #if $taxonomy:
-        --taxonomy '$taxonomy'
+        --taxonomy '$taxonomy_filename'
     #end if
 &&
 #if $run_mode == '--full':
@@ -142,6 +169,8 @@ metguild
             <output name="html_report" ftype="html">
                 <assert_contents>
                     <has_text text="MetGuild"/>
+                    <has_text text="matrix_binary_matrix.csv"/>
+                    <has_text text="taxonomy_Example_taxonomy.tsv"/>
                 </assert_contents>
             </output>
             <output_collection name="k_plots" count="2"/>
@@ -169,6 +198,8 @@ metguild
             <output name="html_report" ftype="html">
                 <assert_contents>
                     <has_text text="MetGuild"/>
+                    <has_text text="matrix_proportional_matrix.tsv"/>
+                    <has_text text="taxonomy_Example_taxonomy.tsv"/>
                 </assert_contents>
             </output>
             <output_collection name="k_plots" count="2"/>
@@ -308,6 +339,15 @@ Taxonomy is a separate table with matching genome identifiers and a
 MetGuild accepts comma-separated or tab-separated taxonomy files.
 Taxonomic annotations are added after clustering; they do not affect
 cluster assignments.
+
+**Readable filenames in the provenance report**
+
+Galaxy stores uploaded datasets using internal identifiers. To make the
+MetGuild results and provenance report easier to read, the Galaxy wrapper
+uses safely normalized versions of the visible matrix and taxonomy names.
+Unsupported filename characters are replaced with underscores. This affects
+output filenames only; genome identifiers and feature labels inside the
+input matrices are not modified.
 
 **Selecting MAX_K**
 

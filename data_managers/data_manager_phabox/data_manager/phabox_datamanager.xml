@@ -1,9 +1,10 @@
 <tool id="phabox_build_database" name="PhaBOX" tool_type="manage_data" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
     <description>database builder</description>
     <macros>
-        <token name="@TOOL_VERSION@">2.1.5</token>
-        <token name="@DB_VERSION@">2</token>
-        <token name="@VERSION_SUFFIX@">2</token>
+        <token name="@TOOL_VERSION@">2.2</token>
+        <token name="@DB_VERSION@">2_2</token>
+        <token name="@DB_VERSION_LABEL@">2.2</token>
+        <token name="@VERSION_SUFFIX@">0</token>
         <token name="@PROFILE@">22.01</token>
     </macros>
     <requirements>
@@ -24,7 +25,7 @@
     "phabox":[
       {
         "path":"phabox_db_v@DB_VERSION@",
-        "name":"Version @DB_VERSION@",
+        "name":"Version @DB_VERSION_LABEL@",
         "version":"@DB_VERSION@",
         "value":"@DB_VERSION@"
       }
@@ -42,7 +43,7 @@
             <output name="out_file">
                 <assert_contents>
                     <has_text text='"value":"@DB_VERSION@"'/>
-                    <has_text text='"name":"Version 2'/>
+                    <has_text text='"name":"Version @DB_VERSION_LABEL@"'/>
                 </assert_contents>
             </output>
         </test>

@@ -62,7 +62,7 @@
     ]]></token>
 
     <xml name="crispr">
-        <section name="crispr" title="Host prediction from MAGs" expanded="false" help="CRISPRs, prophages and tRNAs are predicted from bacterial/archaeal MAGs to link viruses to their hosts. Without MAGs the host is predicted from the reference database only.">
+        <section name="crispr" title="Host prediction from MAGs" help="CRISPRs, prophages and tRNAs are predicted from bacterial/archaeal MAGs to link viruses to their hosts. Without MAGs the host is predicted from the reference database only.">
             <conditional name="mags_cond">
                 <param name="use_mags" type="select" label="Use MAGs for host prediction">
                     <option value="no" selected="true">No</option>
@@ -70,7 +70,7 @@
                 </param>
                 <when value="no"/>
                 <when value="yes">
-                    <param name="mags" type="data" format="fasta" multiple="true" label="MAGs" help="MAG sequences. The dataset names (without the file name extension) are used as MAG names and must match the identifiers used in the GTDB-Tk taxonomy table"/>
+                    <param argument="--bfolder" type="data" format="fasta" multiple="true" label="MAGs" help="MAG sequences. The dataset names (without the file name extension) are used as MAG names and must match the identifiers used in the GTDB-Tk taxonomy table"/>
                     <param argument="--bgtdb" type="data" format="tabular,tsv" optional="true" label="GTDB-Tk taxonomy table" help="Summary table of a GTDB-Tk classify_wf run on these MAGs (the gtdbtk.bac120.summary dataset of its summary collection) with the columns 'user_genome' and 'classification'. Requires that every MAG has a row whose 'user_genome' equals the MAG dataset name without its file name extension"/>
                     <param argument="--magonly" type="boolean" truevalue="Y" falsevalue="N" checked="false" label="Only predict hosts from the provided MAGs" help="If not selected, hosts are predicted from the MAGs and the reference database"/>
                 </when>
@@ -88,9 +88,9 @@
         #if str($crispr.mags_cond.use_mags) == "yes"
             #import re
             mkdir -p bfolder &&
-            #set $phabox_mag_count = len($crispr.mags_cond.mags)
+            #set $phabox_mag_count = len($crispr.mags_cond.bfolder)
             ## phabox2 scans the folder and uses the file names as MAG names
-            #for $mag in $crispr.mags_cond.mags
+            #for $mag in $crispr.mags_cond.bfolder
                 #set $phabox_name = re.sub(r'[^\w.-]', '_', str($mag.element_identifier))
                 ln -s '$mag' 'bfolder/${phabox_name}' &&
             #end for
@@ -184,7 +184,7 @@
     ]]></token>
 
     <xml name="tree">
-        <section name="tree" title="Options for tree building" expanded="false" help="">
+        <section name="tree" title="Options for tree building" help="">
             <param argument="--marker" type="select" multiple="true" label="Markers used to generate tree" help="Using combinations of these markers can improve the accuracy of the tree. But will decrease the number of sequences in the tree. Numbers in parentheses give the percentage of prokaryotic viruses that have the corresponding protein.">
                 <option value="endolysin">endolysin (91)</option>
                 <option value="holin">holin (75)</option>
@@ -194,9 +194,6 @@
             </param>
             <param argument="--mcov" type="float" value="50" min="0" max="100" label="Alignment coverage for matching marker genes"/>
             <param argument="--mpident" type="float" value="25" min="0" max="100" label="Alignment identitiy for matching marker genes"/>
-            <param argument="--msadb" type="boolean" truevalue="Y" falsevalue="N" checked="true" label="Include database sequences in the MSA" help="If not selected, the MSA is built from the detected marker genes without the sequences of the database"/>
-            <!-- constructing the MSA and building the tree
-                 (the program would use mafft and fasttree) can be done more flexibly in Galaxy -->
         </section>
     </xml>
     <token name="@TREE@"><![CDATA[
@@ -206,7 +203,12 @@
             #end for
             --mcov $tree.mcov
             --mpident $tree.mpident
-            --msadb $tree.msadb
+            ## constructing the MSA and building the tree
+            ## (the program would use mafft and fasttree)
+            ## can be done more flexibly in Galaxy
+            ## (leaving this here to ensure it won't be implemented)
+            ## --msa Y
+            ## --tree Y
     ]]></token>
 
     <xml name="supp_out" tokens="task">

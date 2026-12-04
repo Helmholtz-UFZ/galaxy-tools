@@ -45,18 +45,46 @@
                 <conditional name="mags_cond">
                     <param name="use_mags" value="yes"/>
                     <param name="bgtdb" value="gtdbtk.tsv" ftype="tabular"/>
-                    <param name="mags" value="mag1.fa,mag2.fa"/>
+                    <param name="bfolder" value="mag1.fa,mag2.fa"/>
                 </conditional>
             </section>
             <output name="out">
                 <assert_contents>
                     <has_line line="Accession&#9;Length&#9;Host&#9;CHERRYScore&#9;Method&#9;Host_NCBI_lineage&#9;Host_GTDB_lineage"/>
+                    <has_n_lines n="11"/>
                     <has_n_columns n="7"/>
                 </assert_contents>
             </output>
             <output name="multi_host">
                 <assert_contents>
                     <has_line line="Accession&#9;Length&#9;Host&#9;CHERRYScore&#9;Method&#9;Host_NCBI_lineage&#9;Host_GTDB_lineage"/>
+                    <has_n_lines min="11"/>
+                    <has_n_columns n="7"/>
+                </assert_contents>
+            </output>
+        </test>
+        <test expect_num_outputs="2">
+            <!-- no contig passes the length filter: phabox2 returns without
+                 writing the multi-host table, which the wrapper creates -->
+            <param name="dbdir" value="phaboxdb"/>
+            <param name="contigs" value="example_contigs_small.fa"/>
+            <param name="len" value="100000"/>
+            <section name="crispr">
+                <conditional name="mags_cond">
+                    <param name="use_mags" value="yes"/>
+                    <param name="bfolder" value="mag1.fa,mag2.fa"/>
+                </conditional>
+            </section>
+            <output name="out">
+                <assert_contents>
+                    <has_line line="Accession&#9;Length&#9;Host&#9;CHERRYScore&#9;Method"/>
+                    <has_n_lines n="11"/>
+                </assert_contents>
+            </output>
+            <output name="multi_host">
+                <assert_contents>
+                    <has_line line="Accession&#9;Length&#9;Host&#9;CHERRYScore&#9;Method&#9;Host_NCBI_lineage&#9;Host_GTDB_lineage"/>
+                    <has_n_lines n="1"/>
                     <has_n_columns n="7"/>
                 </assert_contents>
             </output>

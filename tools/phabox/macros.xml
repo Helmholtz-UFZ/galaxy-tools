@@ -71,7 +71,7 @@
                 <when value="no"/>
                 <when value="yes">
                     <param name="mags" type="data" format="fasta" multiple="true" label="MAGs" help="MAG sequences. The dataset names (without the file name extension) are used as MAG names and must match the identifiers used in the GTDB-Tk taxonomy table"/>
-                    <param argument="--bgtdb" type="data" format="tabular" optional="true" label="GTDB-Tk taxonomy table" help="GTDB-Tk summary file (gtdbtk.bac120.summary.tsv) with the columns 'user_genome' and 'classification'. Requires that every MAG has a row whose 'user_genome' equals the MAG dataset name without its file name extension"/>
+                    <param argument="--bgtdb" type="data" format="tabular,tsv" optional="true" label="GTDB-Tk taxonomy table" help="Summary table of a GTDB-Tk classify_wf run on these MAGs (the gtdbtk.bac120.summary dataset of its summary collection) with the columns 'user_genome' and 'classification'. Requires that every MAG has a row whose 'user_genome' equals the MAG dataset name without its file name extension"/>
                     <param argument="--magonly" type="boolean" truevalue="Y" falsevalue="N" checked="false" label="Only predict hosts from the provided MAGs" help="If not selected, hosts are predicted from the MAGs and the reference database"/>
                 </when>
             </conditional>
@@ -99,6 +99,11 @@
                 exit 1;
             fi &&
             #if $crispr.mags_cond.bgtdb
+                ## phabox2 expects a GTDB-Tk classify_wf summary table
+                if ! head -n 1 '$crispr.mags_cond.bgtdb' | tr '\t\r' '\n\n' | grep -qxF user_genome || ! head -n 1 '$crispr.mags_cond.bgtdb' | tr '\t\r' '\n\n' | grep -qxF classification; then
+                    echo "error: the GTDB-Tk taxonomy table needs the columns user_genome and classification (use the gtdbtk.bac120.summary output of GTDB-Tk classify_wf)" >&2;
+                    exit 1;
+                fi &&
                 ## phabox2 matches the GTDB-Tk 'user_genome' column against the MAG
                 ## file names with the last extension stripped, and aborts with an
                 ## assertion if a MAG is missing; fail with a readable message first
@@ -126,7 +131,8 @@
             --blast $crispr.blast
     ]]></token>
 
-    <xml name="contamination">        <section name="contamination" title="Options for contamination detection" help="">
+    <xml name="contamination">
+        <section name="contamination" title="Options for contamination detection" help="">
             <param argument="--sensitive" type="boolean" truevalue="--sensitive Y" falsevalue="--sensitive N" label="Sensitive search for prokaryotic genes" help="Enabling this will lead to more sensitive results but require more time to execute the program"/>
         </section>
     </xml>
@@ -267,11 +273,13 @@ CRISPRs, prophages, tRNAs and k-mer frequencies. The MAGs are selected as multip
 datasets; the dataset names (characters other than letters, digits, ``.``, ``-`` and
 ``_`` replaced by ``_``) are used as MAG names.
 
-If a GTDB-Tk taxonomy table (``gtdbtk.bac120.summary.tsv``) is provided, k-mer based
-predictions are transferred between MAGs of the same GTDB species, genus or family, and
-the GTDB lineage of the host is reported in the output. Every MAG needs a row in that
-table whose ``user_genome`` column equals the MAG dataset name without its file name
-extension (as in a GTDB-Tk run).
+If a GTDB-Tk taxonomy table is provided, k-mer based predictions are transferred between
+MAGs of the same GTDB species, genus or family, and the GTDB lineage of the host is
+reported in the output. The table is the summary of a GTDB-Tk ``classify_wf`` run on
+these MAGs, e.g. the ``gtdbtk.bac120.summary`` dataset of its summary collection; it
+needs the columns ``user_genome`` and ``classification``. Every MAG needs a row whose
+``user_genome`` equals the MAG dataset name without its file name extension (as in a
+GTDB-Tk run).
     ]]></token>
 
     <token name="@COMMON_INPUT_DOC@"><![CDATA[

@@ -1,11 +1,17 @@
 <macros>
-    <token name="@TOOL_VERSION@">2.1.11</token>
+    <token name="@TOOL_VERSION@">2.2</token>
     <token name="@VERSION_SUFFIX@">0</token>
     <xml name="citations">
         <citations>
             <citation type="doi">10.1093/bioadv/vbad101</citation>
             <yield/>
         </citations>
+    </xml>
+
+    <xml name="requirements">
+        <requirements>
+            <requirement type="package" version="@TOOL_VERSION@">phabox</requirement>
+        </requirements>
     </xml>
 
     <xml name="general">
@@ -15,16 +21,18 @@
         <param argument="--contigs" type="data" format="fasta" optional="false" label="Contig sequences"/>
         <param argument="--proteins" type="data" format="fasta" optional="true" label="Predicted proteins"/>
         <param argument="--len" type="integer" value="3000" min="0" label="Minimum contig length" help="Contigs with length smaller than this value will not proceed"/>
+        <param argument="--cov" type="integer" value="50" min="0" max="100" label="Alignment coverage for filtering proteins" help="Query and subject coverage used when aligning predicted proteins against the database"/>
     </xml>
     <token name="@GENERAL@"><![CDATA[
             --dbdir '$dbdir.fields.path'
-            --outpth output/        
+            --outpth output/
             --contigs '$contigs'
         #if $proteins
             --proteins  '$proteins'
         #end if
             --midfolder intermediate/
             --len $len
+            --cov $cov
             --threads "\${GALAXY_SLOTS:-1}"
     ]]></token>
 
@@ -54,36 +62,73 @@
     ]]></token>
 
     <xml name="crispr">
-        <section name="crispr" title="Options used to predict CRISPRs based on MAGs" help="">
-            <param argument="--bfolder" type="data" format="fasta" optional="true" label="MAGS"/>
-            <param argument="--prophage" type="integer" value="1000" min="0" max="100000" label="Minimum alignment length for estimate potential prophage"/>
-            <param argument="--cpident" type="float" value="90" min="90" max="100" label="Alignment identity for CRISPRs"/>
-            <param argument="--ccov" type="float" value="90" min="0" max="100" label="Alignment coverage for CRISPRs"/>
+        <section name="crispr" title="Host prediction from MAGs" help="CRISPRs, prophages and tRNAs are predicted from bacterial/archaeal MAGs to link viruses to their hosts. Without MAGs the host is predicted from the reference database only.">
+            <conditional name="mags_cond">
+                <param name="use_mags" type="select" label="Use MAGs for host prediction">
+                    <option value="no" selected="true">No</option>
+                    <option value="yes">Yes</option>
+                </param>
+                <when value="no"/>
+                <when value="yes">
+                    <param argument="--bfolder" type="data" format="fasta" multiple="true" label="MAGs" help="MAG sequences. The dataset names (without the file name extension) are used as MAG names and must match the identifiers used in the GTDB-Tk taxonomy table"/>
+                    <param argument="--bgtdb" type="data" format="tabular,tsv" optional="true" label="GTDB-Tk taxonomy table" help="Summary table of a GTDB-Tk classify_wf run on these MAGs (the gtdbtk.bac120.summary dataset of its summary collection) with the columns 'user_genome' and 'classification'. Requires that every MAG has a row whose 'user_genome' equals the MAG dataset name without its file name extension"/>
+                    <param argument="--magonly" type="boolean" truevalue="Y" falsevalue="N" checked="false" label="Only predict hosts from the provided MAGs" help="If not selected, hosts are predicted from the MAGs and the reference database"/>
+                </when>
+            </conditional>
+            <param argument="--prolen" type="integer" value="1000" min="0" max="100000" label="Minimum alignment length for potential prophage"/>
+            <param argument="--cpident" type="integer" value="90" min="90" max="100" label="Alignment identity for CRISPRs" help="Range 90 to 100"/>
+            <param argument="--ccov" type="integer" value="90" min="0" max="100" label="Alignment coverage for CRISPRs"/>
             <param argument="--blast" type="select" label="BLAST program for CRISPRs" help="blastn-short will lead to more sensitive results but require more time to execute the program">
                 <option value="blastn">blastn</option>
                 <option value="blastn-short">blastn-short</option>
             </param>
-            <param argument="--magonly" type="boolean" truevalue="--magonly Y" falsevalue="--magonly N" label="Only predicting host based on the provided MAGs" help="Default is to predict the host based on the MAGs and the reference database"/>
         </section>
     </xml>
     <token name="@CRISPR_PRE@"><![CDATA[
-        #if $crispr.bfolder
-            mkdir bfolder &&
-            #for b in $crispr.bfolder
-                #set bname = re.sub('[^\w\-_\.]', '_', $b.element_identifier)
-                ln -s '$b' '$bname' &&
+        #if str($crispr.mags_cond.use_mags) == "yes"
+            #import re
+            mkdir -p bfolder &&
+            #set $phabox_mag_count = len($crispr.mags_cond.bfolder)
+            ## phabox2 scans the folder and uses the file names as MAG names
+            #for $mag in $crispr.mags_cond.bfolder
+                #set $phabox_name = re.sub(r'[^\w.-]', '_', str($mag.element_identifier))
+                ln -s '$mag' 'bfolder/${phabox_name}' &&
             #end for
+            if [ "\$(ls bfolder | wc -l)" -ne ${phabox_mag_count} ]; then
+                echo "error: MAG dataset names are not unique after replacing special characters, please rename the datasets" >&2;
+                exit 1;
+            fi &&
+            #if $crispr.mags_cond.bgtdb
+                ## phabox2 expects a GTDB-Tk classify_wf summary table
+                if ! head -n 1 '$crispr.mags_cond.bgtdb' | tr '\t\r' '\n\n' | grep -qxF user_genome || ! head -n 1 '$crispr.mags_cond.bgtdb' | tr '\t\r' '\n\n' | grep -qxF classification; then
+                    echo "error: the GTDB-Tk taxonomy table needs the columns user_genome and classification (use the gtdbtk.bac120.summary output of GTDB-Tk classify_wf)" >&2;
+                    exit 1;
+                fi &&
+                ## phabox2 matches the GTDB-Tk 'user_genome' column against the MAG
+                ## file names with the last extension stripped, and aborts with an
+                ## assertion if a MAG is missing; fail with a readable message first
+                for phabox_mag in bfolder/*; do
+                    phabox_mag_name="\$(basename "\$phabox_mag")";
+                    if ! cut -f1 '$crispr.mags_cond.bgtdb' | grep -qxF -e "\$phabox_mag_name" -e "\${phabox_mag_name%.*}"; then
+                        echo "error: MAG \$phabox_mag_name has no row in the GTDB-Tk taxonomy table (user_genome)" >&2;
+                        exit 1;
+                    fi;
+                done &&
+            #end if
         #end if
     ]]></token>
     <token name="@CRISPR@"><![CDATA[
-        #if $crispr.bfolder
+        #if str($crispr.mags_cond.use_mags) == "yes"
             --bfolder bfolder
+            --magonly $crispr.mags_cond.magonly
+            #if $crispr.mags_cond.bgtdb
+                --bgtdb '$crispr.mags_cond.bgtdb'
+            #end if
         #end if
-            --prophage $crispr.prophage
+            --prolen $crispr.prolen
             --cpident $crispr.cpident
             --ccov $crispr.ccov
             --blast $crispr.blast
-            $magonly
     ]]></token>
 
     <xml name="contamination">
@@ -94,10 +139,6 @@
     <token name="@CONTAMINATION@"><![CDATA[
            $contamination.sensitive
     ]]></token>
-
-    <xml name="aai">
-        <param argument="--aai" type="float" value="75" min="0" max="100" label="Average amino acids identity for AAI based genus grouping"/>
-    </xml>
 
     <xml name="votu">
         <section name="votu" title="Options vOTU grouping" help="">
@@ -129,6 +170,18 @@
             --tcov $votu.mode_cond.tcov
         #end if
     ]]></token>
+    <token name="@VOTU_POST@"><![CDATA[
+        #if str($votu.mode_cond.mode) == "ANI"
+            ## phabox2 returns before writing the representative sequences when no
+            ## contig pair passes the ANI/tcov thresholds; in that case every contig
+            ## is its own cluster representative
+            ## workaround for https://github.com/KennthShang/PhaBOX/issues/87
+            && if [ ! -e output/final_prediction/votu_supplementary/ANI_based_vOTU.fasta ]; then
+                mkdir -p output/final_prediction/votu_supplementary;
+                cp output/filtered_contigs.fa output/final_prediction/votu_supplementary/ANI_based_vOTU.fasta;
+            fi
+        #end if
+    ]]></token>
 
     <xml name="tree">
         <section name="tree" title="Options for tree building" help="">
@@ -144,8 +197,8 @@
         </section>
     </xml>
     <token name="@TREE@"><![CDATA[
-            --marker 
-            #for m in $tree.marker
+            --marker
+            #for $m in $tree.marker
                 $m
             #end for
             --mcov $tree.mcov
@@ -153,7 +206,7 @@
             ## constructing the MSA and building the tree
             ## (the program would use mafft and fasttree)
             ## can be done more flexibly in Galaxy
-            ## (leavinh this here to ensure it won't be implemented)
+            ## (leaving this here to ensure it won't be implemented)
             ## --msa Y
             ## --tree Y
     ]]></token>
@@ -167,6 +220,18 @@
         </collection>
     </xml>
 
+    <token name="@CHERRY_POST@"><![CDATA[
+        #if str($crispr.mags_cond.use_mags) == "yes"
+            ## phabox2 does not write the multi-host table when no host could be
+            ## linked; write it with its header so the output always exists
+            ## workaround for https://github.com/KennthShang/PhaBOX/issues/88
+            && if [ ! -e output/final_prediction/cherry_multi_prediction.tsv ]; then
+                mkdir -p output/final_prediction;
+                printf 'Accession\tLength\tHost\tCHERRYScore\tMethod\tHost_NCBI_lineage\tHost_GTDB_lineage\n' > output/final_prediction/cherry_multi_prediction.tsv;
+            fi
+        #end if
+    ]]></token>
+
     <token name="@COMMON_OUTPUT_DOC@"><![CDATA[
 A tabular dataset with the following columns:
 
@@ -177,7 +242,7 @@ A tabular dataset with the following columns:
 - Pred: virus or non-virus.
 - Proportion: the proportion of the proteins that can be aligned to the virus database (from 0 to 1).
 - PhaMerScore: the prediction score given by the deep learning model.
-- PhaMerConfidence: the confidence of prediction, determined by both Proportion and PhaMerScore (high-confidence, medium-confidence, low-confidence, lower than reject threshold (according to the --reject parameter, default: 0.1)).
+- PhaMerConfidence: the confidence of prediction, determined by both Proportion and PhaMerScore (high-confidence, medium-confidence, low-confidence, lower than reject threshold (according to the --reject parameter, default: 10)).
   For the virus with low-confidence or lower than reject threshold, we recommend you to run the contamination task to check their sequence quality.
     ]]></token>
     <token name="@PHAGCN_OUTPUT_DOC@"><![CDATA[
@@ -192,14 +257,33 @@ A tabular dataset with the following columns:
 - PhaTYPScore: the prediction score given by the deep learning model.
     ]]></token>
     <token name="@CHERRY_OUTPUT_DOC@"><![CDATA[
-- Host: the predicted host (NCBI taxonomy) of the contigs. '-' means unknown host.
+- Host: the predicted host. Without MAGs this is a host genome accession from the reference database; with a GTDB-Tk taxonomy table it can also be a GTDB species, genus or family label.
 - CHERRYScore: the predicted score from the model.
 - Method:
-    - CRISPR-based(MAG): CRISPRs alignment results from provided MAG (if any)
-    - CRISPR-based(DB): CRISPRs alignment results from database.
-    - AAI-based: predicting host based on virus-simil
-- Host_NCBI_lineage
-- Host_GTDB_lineage
+    - CRISPR-based (MAG): CRISPRs alignment results from provided MAGs
+    - BLASTN-based (MAG): prophage alignment results from provided MAGs
+    - tRNA-based (MAG): tRNA alignment results from provided MAGs
+    - Kmer-based (MAG): k-mer frequency comparison to provided MAGs
+    - CRISPR-based (DB): CRISPRs alignment results from database.
+    - AAI-based: predicting host based on virus-similarity
+- Host_NCBI_lineage: the NCBI lineage of the predicted host.
+- Host_GTDB_lineage: the GTDB lineage of the predicted host (only with a GTDB-Tk taxonomy table).
+    ]]></token>
+    <token name="@MAGS_DOC@"><![CDATA[
+**Host prediction from MAGs**
+
+Optionally, bacterial/archaeal MAGs can be provided to link viruses to their hosts by
+CRISPRs, prophages, tRNAs and k-mer frequencies. The MAGs are selected as multiple FASTA
+datasets; the dataset names (characters other than letters, digits, ``.``, ``-`` and
+``_`` replaced by ``_``) are used as MAG names.
+
+If a GTDB-Tk taxonomy table is provided, k-mer based predictions are transferred between
+MAGs of the same GTDB species, genus or family, and the GTDB lineage of the host is
+reported in the output. The table is the summary of a GTDB-Tk ``classify_wf`` run on
+these MAGs, e.g. the ``gtdbtk.bac120.summary`` dataset of its summary collection; it
+needs the columns ``user_genome`` and ``classification``. Every MAG needs a row whose
+``user_genome`` equals the MAG dataset name without its file name extension (as in a
+GTDB-Tk run).
     ]]></token>
 
     <token name="@COMMON_INPUT_DOC@"><![CDATA[

@@ -6,19 +6,19 @@
     <xrefs>
         <xref type="bio.tools">phabox</xref>
     </xrefs>
-    <requirements>
-        <requirement type="package" version="@TOOL_VERSION@">phabox</requirement>
-    </requirements>
+    <expand macro="requirements"/>
     <command detect_errors="exit_code"><![CDATA[
         @CRISPR_PRE@
         phabox2 --task end_to_end
             @GENERAL@
+            --skip $skip
             @PHAMER@
             @NETWORK@
             @CRISPR@
     ]]></command>
     <inputs>
         <expand macro="general"/>
+        <param argument="--skip" type="boolean" truevalue="Y" falsevalue="N" checked="false" label="Skip virus identification (PhaMer)" help="If selected, all contigs that pass the length filter are treated as viral and the PhaMer columns are omitted from the summary"/>
         <expand macro="phamer"/>
         <expand macro="network"/>
         <expand macro="crispr"/>
@@ -60,6 +60,18 @@
                 </assert_contents>
             </output>
         </test>
+        <test expect_num_outputs="1">
+            <param name="dbdir" value="phaboxdb"/>
+            <param name="contigs" value="example_contigs.fa" location="https://github.com/KennthShang/PhaBOX/releases/download/v2/example_contigs.fa"/>
+            <param name="skip" value="true"/>
+            <output name="end_to_end_out">
+                <assert_contents>
+                    <has_n_lines n="391"/>
+                    <has_n_columns n="14"/>
+                    <has_text text="Accession&#9;Length&#9;Lineage&#9;PhaGCNScore&#9;Genus&#9;GenusCluster&#9;Prokaryotic virus (Bacteriophages and Archaeal virus)&#9;TYPE&#9;PhaTYPScore&#9;Host&#9;CHERRYScore&#9;Method&#9;Host_NCBI_lineage&#9;Host_GTDB_lineage"/>
+                </assert_contents>
+            </output>
+        </test>
     </tests>
     <help><![CDATA[
 
@@ -75,8 +87,11 @@ Runs the phabox2 pipeline, i.e. it runs
 - cherry: Host prediction
 
 The outputs of the separate tools are joined into one big table.
+With **Skip virus identification** all contigs that pass the length filter are treated as
+viral and the PhaMer columns are omitted from the summary table.
 
 @COMMON_INPUT_DOC@
+@MAGS_DOC@
 
 **Output**
 

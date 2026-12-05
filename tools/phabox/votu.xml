@@ -6,13 +6,12 @@
     <xrefs>
         <xref type="bio.tools">phabox</xref>
     </xrefs>
-    <requirements>
-        <requirement type="package" version="@TOOL_VERSION@">phabox</requirement>
-    </requirements>
+    <expand macro="requirements"/>
     <command detect_errors="exit_code"><![CDATA[
         phabox2 --task votu
             @GENERAL@
             @VOTU@
+        @VOTU_POST@
     ]]></command>
     <inputs>
         <expand macro="general"/>
@@ -22,19 +21,27 @@
         <data name="votu_ani" format="tabular" from_work_dir="output/final_prediction/ANI_based_vOTU.tsv" label="${tool.name} on ${on_string}: ANI based vOTUs">
             <filter>votu["mode_cond"]["mode"] == "ANI"</filter>
         </data>
+        <data name="votu_ani_fasta" format="fasta" from_work_dir="output/final_prediction/votu_supplementary/ANI_based_vOTU.fasta" label="${tool.name} on ${on_string}: ANI based vOTU representatives">
+            <filter>votu["mode_cond"]["mode"] == "ANI"</filter>
+        </data>
         <data name="votu_aai" format="tabular" from_work_dir="output/final_prediction/AAI_based_vOTU.tsv" label="${tool.name} on ${on_string}: AAI based vOTUs">
             <filter>votu["mode_cond"]["mode"] == "AAI"</filter>
         </data>
     </outputs>
     <tests>
-        <test expect_num_outputs="1">
+        <test expect_num_outputs="2">
             <param name="dbdir" value="phaboxdb"/>
             <param name="contigs" value="example_contigs.fa" location="https://github.com/KennthShang/PhaBOX/releases/download/v2/example_contigs.fa"/>
-            <output name="votu_aai">
+            <output name="votu_ani">
                 <assert_contents>
                     <has_line line="Accession&#9;vOTU&#9;Representative&#9;Length"/>
                     <has_n_lines n="391"/>
                     <has_n_columns n="4"/>
+                </assert_contents>
+            </output>
+            <output name="votu_ani_fasta">
+                <assert_contents>
+                    <has_text text=">"/>
                 </assert_contents>
             </output>
             <assert_command>

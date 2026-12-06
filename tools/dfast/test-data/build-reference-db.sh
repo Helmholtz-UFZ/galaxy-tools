@@ -23,6 +23,10 @@
 #   Not pruned further on purpose: with fewer proteins each query has
 #   essentially a single hit, so best-hit selection stops being exercised.
 #
+# Licence: the reference data of nigyta/dfast_core_db is published under CC BY 4.0
+# (https://github.com/nigyta/dfast_core_db); the committed subset keeps that licence and
+# has to keep the attribution.
+#
 # Versions: the index is built with NCBI BLAST 2.16.0 on purpose, the oldest
 # BLAST that is expected to read it, so that newer BLAST releases in the
 # Galaxy container can still use the database (verified with 2.17.0).

@@ -1,6 +1,8 @@
 # Format:
 # value	name	version	path
-# Reference databases are available from
-# https://github.com/nigyta/dfast_core_db/releases
-# Example (path to a directory containing protein/, hmm/, cdd/):
-# dfast	dfast	1.0	/path/to/dfast_core_db/
+# The path has to be a DFAST database root (--dbroot) with protein/, rrna/, hmm/ and cdd/, and
+# card/, vfdb/, plasmidfinder_db/ and defense_finder_models/ if the accessory modules are used.
+# The version is the release of the protein reference (named releases of
+# https://github.com/nigyta/dfast_core_db); Rfam and the NCBI HMM collection are pinned per DFAST
+# version, while the CDD data and the module data are fetched as the current release.
+# dfast	dfast	2026.11.29	/path/to/dfast/data

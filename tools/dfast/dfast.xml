@@ -1,14 +1,17 @@
 <tool id="dfast" name="DFAST" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="24.0" license="MIT">
     <description>DDBJ Fast Annotation and Submission Tool</description>
     <macros>
-        <token name="@TOOL_VERSION@">1.3.6</token>
-        <token name="@VERSION_SUFFIX@">1</token>
+        <token name="@TOOL_VERSION@">1.6.2</token>
+        <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <xrefs>
         <xref type="bio.tools">dfast</xref>
-    </xrefs> 
+    </xrefs>
     <requirements>
         <requirement type="package" version="@TOOL_VERSION@">dfast</requirement>
+        <requirement type="package" version="3.0.3">plasmidfinder</requirement>
+        <requirement type="package" version="2.0.6">integron_finder</requirement>
+        <requirement type="package" version="1.0">metagene_annotator</requirement>
     </requirements>
     <version_command>dfast --version | cut -d" " -f3</version_command>
     <command detect_errors="exit_code"><![CDATA[
@@ -43,23 +46,48 @@
             ## --threshold $workflow.threshold_pident,$workflow.threshold_q_cov,$workflow.threshold_s_cov,$workflow.threshold_evalue
             --aligner $workflow.aligner
             $workflow.cds_method_cond.cds_method
-            #if $workflow.cds_method_cond.cds_method == "use_genemarks2"
-                $workflow.cds_method_cond.use_genemarks2
-            #end if
-            $workflow.use_trnascan
-            $workflow.use_rnammer
-            --gcode $workflow.gcode
+            ## the genetic code belongs to the CDS prediction method: MGA accepts the code 11 only
+            --gcode $workflow.cds_method_cond.gcode
+            --rrna_model $workflow.rrna_model
+            --rrna_kingdom
+            #for $kingdom in str($workflow.rrna_kingdom).split(',')
+                $kingdom
+            #end for
+            --hmm_db $workflow.hmm_db
             #if $workflow.disable_functional
                 #for $flag in str($workflow.disable_functional).split(',')
                     $flag
                 #end for
             #end if
-            $workflow.amr
             #if $workflow.gff
                 --gff '$workflow.gff'
             #end if
             $use_locustag_as_gene_id
             --cpu "\${GALAXY_SLOTS:-1}"
+
+            ## --modules takes one or more values, so it is emitted last to be on the safe side
+            #if $modules
+                --modules
+                #for $module in str($modules).split(',')
+                    $module
+                #end for
+            #end if
+        #if "ddbj_annotation" in str($outputs).split(',') or "ddbj_sequence" in str($outputs).split(',')
+            ## DFAST names the DDBJ files after the isolate/strain (mss only without both)
+            && mkdir -p staging
+            && for f in OUT/ddbj/*.ann ; do cp "\$f" staging/ddbj.ann ; done
+            && for f in OUT/ddbj/*.fasta ; do cp "\$f" staging/ddbj.fasta ; done
+        #end if
+        #if $modules
+            #set $module_list = str($modules).split(',')
+            ## DFAST writes the summary tables only when a module found something, so write the
+            ## header line (copied from dfc/utils/summarize_accessory.py and summarize_amr.py of
+            ## dfast 1.6.2) when a selected module produced no row, to keep the outputs present.
+            && if [ ! -f OUT/accessory_summary.tsv ] ; then printf '#module\tsequence\tlocation\tlocus_tag\tgene/system\tidentity\tnote\n' > OUT/accessory_summary.tsv ; fi
+            #if "amr" in $module_list or "vf" in $module_list or "defense" in $module_list
+                && if [ ! -f OUT/amr_summary.tsv ] ; then printf '#locus\tlocation\thit_accession\tgene\tproduct\tidentity\tq_cov\ts_cov\te_value\tnote\n' > OUT/amr_summary.tsv ; fi
+            #end if
+        #end if
     ]]></command>
     <inputs>
         <param argument="--genome_x" type="data" format="fasta,fasta.gz" label="Genome"/>
@@ -85,7 +113,7 @@
             </conditional>
             <param argument="--use_original_name" type="boolean" truevalue="--use_original_name t" falsevalue="--use_original_name f" checked="false" label="Use original sequence names" help="in a query FASTA file" />
             <param argument="--sort_sequence" type="boolean" truevalue="--sort_sequence t" falsevalue="--sort_sequence f" checked="true" label="Sort sequences by length" />
-            <param argument="--minimum_length" type="integer" min="1" value="200" label="Minimum sequence length"/>
+            <param argument="--minimum_length" type="integer" min="1" value="1000" label="Minimum sequence length" help="The INSDC minimum is 1000 bp; lower it only for draft genomes"/>
         </section>
         <section name="locus_tag" title="Locus_tag settings">
             <param argument="--locus_tag_prefix" type="text" value="LOCUS" label="Locus tag prefix">
@@ -113,33 +141,36 @@
             </param>
             <conditional name="cds_method_cond">
                 <param name="cds_method" type="select" label="CDS prediction method">
-                    <option value="">MGA</option>
-                    <option value="--use_prodigal">Prodigal</option>
-                    <option value="--use_genemarks2">GeneMarkS2 (--use_genemarks2</option>
+                    <option value="" selected="true">Prodigal (default)</option>
+                    <option value="--use_mga">MGA (MetaGeneAnnotator)</option>
                 </param>
-                <when value=""></when>
-                <when value="--use_prodigal"></when>
-                <when value="--use_genemarks2">
-                    <param argument="--use_genemarks2" type="select" label="" help="TODO">
-                        <option value="auto">auto</option>
-                        <option value="bact">bact</option>
-                        <option value="arch">arch</option>
+                <when value="">
+                    <param argument="--gcode" type="select" label="Genetic code">
+                        <option value="4">The Mold, Protozoan, and Coelenterate Mitochondrial Code and the Mycoplasma/Spiroplasma</option>
+                        <option value="11" selected="true">The Bacterial, Archaeal and Plant Plastid Code</option>
+                        <option value="25">Candidate Division SR1 and Gracilibacteria</option>
+                    </param>
+                </when>
+                <when value="--use_mga">
+                    <!-- MGA exits with an error on any genetic code but 11, and Galaxy validators cannot
+                         compare two parameters, so the MGA branch offers table 11 only -->
+                    <param argument="--gcode" type="select" label="Genetic code" help="MGA supports the genetic code 11 only">
+                        <option value="11" selected="true">The Bacterial, Archaeal and Plant Plastid Code</option>
                     </param>
                 </when>
             </conditional>
-            <param argument="--use_trnascan" type="select" label="tRNA prediction method">
-                <option value="">Aragorn</option>
-                <option value="--use_trnascan bact">tRNAScan bacteria</option>
-                <option value="--use_trnascan arch">tRNAScan archaea</option>
+            <param argument="--rrna_model" type="select" label="rRNA model" help="Use barrnap together with MGA to approximate the results of DFAST Ver 1.5">
+                <option value="rfam" selected="true">Rfam seed alignments (default)</option>
+                <option value="barrnap">Barrnap 0.9</option>
             </param>
-            <param argument="--use_rnammer" type="select" label="rRNA prediction method">
-                <option value="">Barrnap</option>
-                <option value="--use_rnammer bact">RNAmmer bacteria</option>
-                <option value="--use_rnammer arch">RNAmmer archaea</option>
+            <param argument="--rrna_kingdom" type="select" multiple="true" label="rRNA kingdoms">
+                <option value="bac" selected="true">Bacteria</option>
+                <option value="arc" selected="true">Archaea</option>
+                <validator type="no_options" message="Select at least one kingdom"/>
             </param>
-            <param argument="--gcode" type="select" label="Genetic code">
-                <option value="4">The Mold, Protozoan, and Coelenterate Mitochondrial Code and the Mycoplasma/Spiroplasma</option>
-                <option value="11" selected="true">The Bacterial, Archaeal and Plant Plastid Code</option>
+            <param argument="--hmm_db" type="select" label="HMM database">
+                <option value="tigr" selected="true">TIGR models of the NCBI HMM collection</option>
+                <option value="ncbifam">Whole NCBI HMM collection (TIGR, NCBIFAM and PRK-derived models)</option>
             </param>
             <param name="disable_functional" type="select" multiple="true" optional="true" label="Disable annotation steps">
                 <option value="--no_hmm">Disable HMMscan</option>
@@ -149,9 +180,16 @@
                 <option value="--no_trna">Disable tRNA prediction</option>
                 <option value="--no_crispr">Disable CRISPR prediction</option>
             </param>
-            <param argument="--amr" type="boolean" truevalue="--amr" falsevalue="" checked="false" label="Enable AMR/VFG annotation" help="for plasmid-derived contigs" />
             <param argument="--gff" type="data" optional="true" format="gff3" label="Structural annotation" help="Ignores --use_original_name, --sort_sequence, --fix_origin"/>
         </section>
+        <!-- outside the sections: output filters are evaluated against the top-level parameters -->
+        <param argument="--modules" type="select" multiple="true" optional="true" label="Accessory annotations" help="Each module needs the reference data installed by the DFAST data manager; a selected module without data stops the run">
+            <option value="amr">Antimicrobial resistance genes (CARD, free for academic use)</option>
+            <option value="vf">Virulence factors (VFDB, free for academic use)</option>
+            <option value="plasmid">Plasmid replicons (PlasmidFinder)</option>
+            <option value="integron">Integrons (IntegronFinder)</option>
+            <option value="defense">Anti-phage defence systems (DefenseFinder, models are CC BY-NC-SA)</option>
+        </param>
         <param argument="--use_locustag_as_gene_id" type="boolean" truevalue="--use_locustag_as_gene_id" falsevalue="" checked="false" label="Use locustag as gene ID for FASTA and GFF" help="Useful when providing DFAST results to other tools such as Roary" />
         <param name="outputs" type="select" multiple="true" label="Outputs">
             <option value="statistics" selected="true">Statistics</option>
@@ -192,11 +230,18 @@
             <filter>outputs and "rna" in outputs</filter>
         </data>
 
-        <data name="ddbj_annotation" format="txt" from_work_dir="OUT/ddbj/mss.ann" label="${tool.name} on ${on_string}: DDBJ annotation file">
+        <data name="ddbj_annotation" format="txt" from_work_dir="staging/ddbj.ann" label="${tool.name} on ${on_string}: DDBJ annotation file">
             <filter>outputs and "ddbj_annotation" in outputs</filter>
         </data>
-        <data name="ddbj_sequence" format="txt" from_work_dir="OUT/ddbj/mss.fasta" label="${tool.name} on ${on_string}: DDBJ sequence file">
+        <data name="ddbj_sequence" format="txt" from_work_dir="staging/ddbj.fasta" label="${tool.name} on ${on_string}: DDBJ sequence file">
             <filter>outputs and "ddbj_sequence" in outputs</filter>
+        </data>
+
+        <data name="accessory_summary" format="tabular" from_work_dir="OUT/accessory_summary.tsv" label="${tool.name} on ${on_string}: Summary of the accessory annotations">
+            <filter>modules and len(modules) &gt; 0</filter>
+        </data>
+        <data name="amr_summary" format="tabular" from_work_dir="OUT/amr_summary.tsv" label="${tool.name} on ${on_string}: AMR and virulence factor hits">
+            <filter>modules and ("amr" in modules or "vf" in modules or "defense" in modules)</filter>
         </data>
     </outputs>
     <tests>
@@ -205,20 +250,26 @@
             <!-- The committed reference (test-data/db/) is a 248 protein subset of DFAST-Hpylori,
                  sized so it can live in git and needs no download or index build at test time;
                  see test-data/build-reference-db.sh for how it is produced. It provides a protein
-                 database only, so the HMM and CDD search steps are disabled: a TIGRFAMs subset big
-                 enough to annotate this genome is 29 MB (the 85 models it hits) and the Cog CDD
-                 database is a 550 MB prebuilt RPS-BLAST database that cannot be subset at all.
-                 ghostx is not tested either, its index is ~277 MB regardless of reference size,
-                 and diamond cannot be tested because it is not a dependency of the dfast package. -->
+                 database only, so the rRNA prediction and the HMM and CDD search steps are
+                 disabled: the rRNA models are 2.7 MB of HMMs, a TIGRFAMs subset big enough to
+                 annotate this genome is 29 MB (the 85 models it hits) and the Cog CDD database is a
+                 550 MB prebuilt RPS-BLAST database that cannot be subset at all. ghostx and diamond
+                 are not tested either, their index is built by the data manager at install time
+                 (~277 MB for ghostx) and has to be writable. The accessory modules amr, vf,
+                 plasmid and defense need their own multi-MB reference data (CARD, VFDB,
+                 PlasmidFinder, DefenseFinder models) and are therefore not tested here; only
+                 integron runs without data, see the module test below. -->
             <section name="workflow">
                 <param name="aligner" value="blastp"/>
-                <param name="disable_functional" value="--no_hmm,--no_cdd"/>
+                <param name="disable_functional" value="--no_hmm,--no_cdd,--no_rrna"/>
             </section>
             <param name="outputs" value="statistics,pseudogene"/>
             <assert_command>
                 <has_text text="--locus_tag_prefix 'LOCUS'"/>
                 <has_text text="--no_hmm"/>
                 <has_text text="--no_cdd"/>
+                <has_text text="--no_rrna"/>
+                <not_has_text text="--modules"/>
             </assert_command>
             <output name="statistics">
                 <assert_contents>
@@ -237,7 +288,7 @@
             <param name="genome_x" value="test.genome.fna" ftype="fasta"/>
             <section name="workflow">
                 <param name="aligner" value="blastp"/>
-                <param name="disable_functional" value="--no_hmm,--no_cdd"/>
+                <param name="disable_functional" value="--no_hmm,--no_cdd,--no_rrna"/>
             </section>
             <param name="outputs" value="cds,protein,gff,rna"/>
             <assert_command>
@@ -266,6 +317,95 @@
                 </assert_contents>
             </output>
         </test>
+        <!-- integron is the only module that runs without reference data: IntegronFinder needs
+             nothing but its own binary. The test genome contains no integron, so this covers the
+             case that DFAST writes no table at all and the wrapper has to keep the output present
+             with the header line. amr_summary is filtered off here (no amr/vf/defense module). -->
+        <test expect_num_outputs="2">
+            <param name="genome_x" value="test.genome.fna" ftype="fasta"/>
+            <section name="workflow">
+                <param name="aligner" value="blastp"/>
+                <param name="disable_functional" value="--no_hmm,--no_cdd,--no_rrna"/>
+            </section>
+            <param name="modules" value="integron"/>
+            <param name="outputs" value="statistics"/>
+            <assert_command>
+                <has_text_matching expression="--modules\s+integron(\s|$)"/>
+            </assert_command>
+            <output name="accessory_summary">
+                <assert_contents>
+                    <has_text text="#module&#9;sequence&#9;location&#9;locus_tag&#9;gene/system&#9;identity&#9;note"/>
+                    <has_n_columns n="7"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- an explicitly named module without reference data must stop DFAST (it only skips
+             unavailable modules that are selected with 'all'), which is why mge is not offered.
+             The two values also pin the grouping of the nargs='+' modules option. -->
+        <test expect_failure="true">
+            <param name="genome_x" value="test.genome.fna" ftype="fasta"/>
+            <section name="workflow">
+                <param name="aligner" value="blastp"/>
+                <param name="disable_functional" value="--no_hmm,--no_cdd,--no_rrna"/>
+            </section>
+            <param name="modules" value="amr,vf"/>
+            <assert_command>
+                <has_text_matching expression="--modules\s+amr\s+vf"/>
+            </assert_command>
+            <assert_stdout>
+                <has_text text="--modules amr cannot be used"/>
+            </assert_stdout>
+        </test>
+        <!-- MGA has no reference data either, and is needed to reproduce DFAST Ver 1.5 results.
+             The results differ from Prodigal, so only the presence of CDS/proteins is asserted. -->
+        <test expect_num_outputs="2">
+            <param name="genome_x" value="test.genome.fna" ftype="fasta"/>
+            <section name="workflow">
+                <param name="aligner" value="blastp"/>
+                <param name="disable_functional" value="--no_hmm,--no_cdd,--no_rrna"/>
+                <conditional name="cds_method_cond">
+                    <param name="cds_method" value="--use_mga"/>
+                    <param name="gcode" value="11"/>
+                </conditional>
+            </section>
+            <param name="outputs" value="cds,protein"/>
+            <assert_command>
+                <has_text text="--use_mga"/>
+                <has_text text="--gcode 11"/>
+            </assert_command>
+            <output name="cds">
+                <assert_contents>
+                    <has_n_lines min="1"/>
+                </assert_contents>
+            </output>
+            <output name="protein">
+                <assert_contents>
+                    <has_n_lines min="1"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- DFAST names the DDBJ files after the strain, which is why they are staged to fixed names -->
+        <test expect_num_outputs="2">
+            <param name="genome_x" value="test.genome.fna" ftype="fasta"/>
+            <param name="organism" value="Helicobacter pylori"/>
+            <param name="strain" value="J99 test"/>
+            <section name="workflow">
+                <param name="aligner" value="blastp"/>
+                <param name="disable_functional" value="--no_hmm,--no_cdd,--no_rrna"/>
+            </section>
+            <param name="outputs" value="ddbj_annotation,ddbj_sequence"/>
+            <output name="ddbj_annotation">
+                <assert_contents>
+                    <has_text text="organism&#9;Helicobacter pylori"/>
+                    <has_text text="strain&#9;J99 test"/>
+                </assert_contents>
+            </output>
+            <output name="ddbj_sequence">
+                <assert_contents>
+                    <has_text text="&gt;sequence01"/>
+                </assert_contents>
+            </output>
+        </test>
         <!-- the locus tag prefix must not allow injecting additional arguments -->
         <test expect_failure="true">
             <param name="genome_x" value="test.genome.fna" ftype="fasta"/>
@@ -275,7 +415,52 @@
         </test>
     </tests>
     <help><![CDATA[
-        DFAST is a flexible and customizable pipeline for prokaryotic genome annotation as well as data submission to the INSDC.
+DFAST (DDBJ Fast Annotation and Submission Tool) annotates prokaryotic genomes and writes
+submission files for the INSDC databases.
+
+Reference database
+------------------
+DFAST needs a reference database (``--dbroot``) that is installed with the DFAST data manager. It has
+to contain ``protein/``, ``rrna/``, ``hmm/`` and ``cdd/`` and, for the accessory annotations,
+``card/`` (amr), ``vfdb/`` (vf), ``plasmidfinder_db/`` (plasmid) and ``defense_finder_models/``
+(defense).
+
+CDS prediction
+--------------
+CDS are predicted with Prodigal by default (genetic code 4, 11 or 25). MGA (MetaGeneAnnotator) is
+available to approximate the results of DFAST Ver 1.5 -- use it together with ``--rrna_model barrnap``
+and ``--rrna_kingdom bac``. MGA supports the genetic code 11 only, which is why the genetic code is
+part of the CDS prediction method.
+
+Accessory annotations
+---------------------
+``amr``, ``vf``, ``plasmid``, ``integron`` and ``defense`` add antimicrobial resistance genes,
+virulence factors, plasmid replicons, integrons and anti-phage defence systems to the annotation.
+A module that is selected but whose data or program is missing stops DFAST, so select only the
+modules the data manager has installed.
+
+Licence terms of the accessory data: CARD (amr) and VFDB (vf) are free for academic use, commercial
+use needs the permission of the database authors; the DefenseFinder models (defense) are
+CC BY-NC-SA 4.0 and must not be used commercially. PlasmidFinder and IntegronFinder are free.
+
+MobileElementFinder (``--modules mge``) is not offered: it is not available from Bioconda,
+conda-forge or PyPI, and DFAST would clone and pip install it at run time. tRNAscan-SE and
+GeneMarkS2 are not packaged either, so tRNAs are predicted with Aragorn and CDS with Prodigal or MGA.
+
+Outputs
+-------
+- ``Statistics``: per genome summary (length, N50, GC content, number of CDS/rRNA/tRNA/CRISPR, ...)
+- ``Coding sequences``, ``Proteins``, ``RNAs``: the annotated sequences
+- ``Annotation (gff/gbk/embl)``: the annotation in GFF3, GenBank and EMBL format
+- ``Pseudogene summary``: the CDS that were marked as pseudogenes
+- ``Summary of the accessory annotations``: one row per accessory gene, region or system, with the
+  module that found it (only for the selected modules)
+- ``AMR and virulence factor hits``: the amr, vf and defense hits including the reference accession,
+  product, coverage and E-value (only if amr, vf or defense is selected)
+- ``DDBJ annotation file``, ``DDBJ sequence file``: the INSDC submission files
+
+Both accessory summary tables contain only their header line when the selected modules found
+nothing.
     ]]></help>
     <citations>
         <citation type="doi">10.1093/bioinformatics/btx713</citation>

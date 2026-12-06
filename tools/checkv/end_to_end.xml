@@ -1,7 +1,7 @@
-<tool id="checkv_end_to_end" name="CheckV end to end" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="20.01" license="MIT">
-    <description></description>
+<tool id="checkv_end_to_end" name="CheckV end to end" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="24.0" license="MIT">
+    <description>assess completeness and contamination of viral genomes</description>
     <macros>
-        <token name="@TOOL_VERSION@">1.0.3</token>
+        <token name="@TOOL_VERSION@">1.1.1</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <xrefs>
@@ -10,12 +10,14 @@
     <requirements>
         <requirement type="package" version="@TOOL_VERSION@">checkv</requirement>
     </requirements>
+    <version_command>checkv --version</version_command>
     <command detect_errors="exit_code"><![CDATA[
         checkv end_to_end
             '$input'
             output
             -d '$reference.fields.path'
             --remove_tmp
+            $contamination_mode
             -t "\${GALAXY_SLOTS:-1}"
     ]]></command>
     <inputs>
@@ -24,6 +26,11 @@
             <options from_data_table="checkv">
                 <validator type="no_options" message="No reference data available. Contact your Galaxy admin"/>
             </options>
+        </param>
+        <param name="contamination_mode" type="select" label="Host-region trimming" help="The cutoffs trade sensitivity against false positive host regions in the contamination module">
+            <option value="" selected="true">Default (cutoff 1.285)</option>
+            <option value="--conservative-trimming">Conservative (fewer host regions, cutoff 1.4)</option>
+            <option value="--aggressive-trimming">Aggressive (more host regions, cutoff 1.11)</option>
         </param>
         <param name="optional_outputs" type="select" optional="true" multiple="true" label="Optional outputs">
             <option value="completeness">Overview of how completeness was estimated</option>
@@ -43,7 +50,14 @@
         <data name="viruses" format="fasta" from_work_dir="output/viruses.fna" label="${tool.name} on ${on_string}: Viruses"/>
     </outputs>
     <tests>
-        <!-- <test expect_num_outputs="4">
+        <!-- the reference database is 2.5 GB, so these tests stay commented out in CI.
+             The numbers were recorded with CheckV 1.0.3 and checkv-db-v1.5 and are stale for
+             1.1.x: 1.1.0 changed the default host-region cutoff from 1.2 to 1.285 and 1.1.1 the
+             minimum terminal repeat length from 20 to 21 bp, which changes the tables. Re-run
+             test-data.sh before enabling them and add a case per host-region trimming mode.
+             Open question: completeness.tsv is asserted at 15 columns while the upstream README
+             table lists 14; not changed without a run against the database.
+        <test expect_num_outputs="4">
             <param name="input" value="test_sequences.fna"/>
             <param name="reference" value="1.5"/>
             <output name="quality_summary">
@@ -165,7 +179,7 @@ Usage
 
 **Input**
 
-- Viral contigs in fasta (or gz, bz2 compressed fasta).
+- Viral contigs in fasta, gzip compressed fasta (fasta.gz) or bzip2 compressed fasta (fasta.bz2).
 - CheckV reference data
 
 **Output**
@@ -179,6 +193,14 @@ Optional outputs:
 
 - Completeness: detailed overview of how completeness was estimated
 - Contamination:  detailed overview of how contamination was estimated
+
+Host-region trimming
+....................
+
+The contamination module removes regions that look like host (non-viral) sequence. The default
+mode uses a cutoff of 1.285; ``--conservative-trimming`` (cutoff 1.4) identifies fewer host
+regions and ``--aggressive-trimming`` (cutoff 1.11) identifies more. The choice changes
+provirus detection and the completeness assigned to the viral region.
     ]]></help>
     <citations>
         <citation type="doi">10.1038/s41587-020-00774-7</citation>

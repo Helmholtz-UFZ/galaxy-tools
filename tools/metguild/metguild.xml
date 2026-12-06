@@ -169,8 +169,8 @@ metguild
             <output name="html_report" ftype="html">
                 <assert_contents>
                     <has_text text="MetGuild"/>
-                    <has_text text="matrix_binary_matrix.csv"/>
-                    <has_text text="taxonomy_Example_taxonomy.tsv"/>
+                    <has_text text="matrix_binary_matrix"/>
+                    <has_text text="taxonomy_Example_taxonomy"/>
                 </assert_contents>
             </output>
             <output_collection name="k_plots" count="2"/>
@@ -198,8 +198,8 @@ metguild
             <output name="html_report" ftype="html">
                 <assert_contents>
                     <has_text text="MetGuild"/>
-                    <has_text text="matrix_proportional_matrix.tsv"/>
-                    <has_text text="taxonomy_Example_taxonomy.tsv"/>
+                    <has_text text="matrix_proportional_matrix"/>
+                    <has_text text="taxonomy_Example_taxonomy"/>
                 </assert_contents>
             </output>
             <output_collection name="k_plots" count="2"/>

@@ -20,7 +20,7 @@
     #set $matrix_label = 'input'
 #end if
 #set $matrix_filename = 'matrix_' + $matrix_label + '.' + $input_format
-ln -s '$matrix' '$matrix_filename'
+ln -s '$matrix' '$matrix_filename' &&
 
 #if $taxonomy:
     #set $taxonomy_label = re.sub(r'[^A-Za-z0-9._-]', '_', re.sub(r'(?i)\.(csv|tsv|tabular)$', '', str($taxonomy.element_identifier))).strip('._')[:80]

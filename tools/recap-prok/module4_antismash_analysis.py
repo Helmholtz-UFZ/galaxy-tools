@@ -51,7 +51,7 @@ def main():
     args = ap.parse_args()
 
     counts = {}
-    for rec in extract_recorddata(args.antismash_json):
+    for rec in extract_records(args.antismash_json):
         for region in rec["areas"]:
             products = region.get("products", []) or ["Other"]
             for prod in products:

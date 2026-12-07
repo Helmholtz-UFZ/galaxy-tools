@@ -20,7 +20,7 @@
     #set $matrix_label = 'input'
 #end if
 #set $matrix_filename = 'matrix_' + $matrix_label + '.' + $input_format
-ln -s '$matrix' '$matrix_filename' &&
+(ln -L '$matrix' '$matrix_filename' 2>/dev/null || cp '$matrix' '$matrix_filename') &&
 
 #if $taxonomy:
     #set $taxonomy_label = re.sub(r'[^A-Za-z0-9._-]', '_', re.sub(r'(?i)\.(csv|tsv|tabular)$', '', str($taxonomy.element_identifier))).strip('._')[:80]
@@ -33,7 +33,7 @@ ln -s '$matrix' '$matrix_filename' &&
         #set $taxonomy_format = 'tsv'
     #end if
     #set $taxonomy_filename = 'taxonomy_' + $taxonomy_label + '.' + $taxonomy_format
-    ln -s '$taxonomy' '$taxonomy_filename' &&
+    (ln -L '$taxonomy' '$taxonomy_filename' 2>/dev/null || cp '$taxonomy' '$taxonomy_filename') &&
 #end if
 
 metguild
@@ -169,8 +169,8 @@ metguild
             <output name="html_report" ftype="html">
                 <assert_contents>
                     <has_text text="MetGuild"/>
-                    <has_text text="matrix_binary_matrix"/>
-                    <has_text text="taxonomy_Example_taxonomy"/>
+                    <has_text text="&quot;input_file&quot;: &quot;matrix_binary_matrix.csv&quot;"/>
+                    <has_text text="&quot;taxonomy_file&quot;: &quot;taxonomy_Example_taxonomy.tsv&quot;"/>
                 </assert_contents>
             </output>
             <output_collection name="k_plots" count="2"/>
@@ -198,8 +198,8 @@ metguild
             <output name="html_report" ftype="html">
                 <assert_contents>
                     <has_text text="MetGuild"/>
-                    <has_text text="matrix_proportional_matrix"/>
-                    <has_text text="taxonomy_Example_taxonomy"/>
+                    <has_text text="&quot;input_file&quot;: &quot;matrix_proportional_matrix.tsv&quot;"/>
+                    <has_text text="&quot;taxonomy_file&quot;: &quot;taxonomy_Example_taxonomy.tsv&quot;"/>
                 </assert_contents>
             </output>
             <output_collection name="k_plots" count="2"/>

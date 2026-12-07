@@ -22,6 +22,14 @@
     <outputs>
         <data name="predictions" format="tabular" label="${tool.name} on ${on_string}: Lifestyle probabilities" />
     </outputs>
+    <tests>
+        <test>
+            <param name="input_fasta" value="phage_genomes.fasta"/>
+            <output name="predictions"
+                    file="expected_predictions.tsv"
+                    sort="true"/>
+        </test>
+    </tests>
     <help><![CDATA[
 **What it does**
 

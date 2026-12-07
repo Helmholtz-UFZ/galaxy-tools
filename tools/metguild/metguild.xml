@@ -1,7 +1,7 @@
-<tool id="metguild" name="MetGuild" version="0.1.0+galaxy0" profile="23.0">
+<tool id="metguild" name="MetGuild" version="0.1.1+galaxy0" profile="23.0">
     <description>identify metabolic potential guilds from genome annotation matrices</description>
     <requirements>
-        <requirement type="package" version="0.1.0">metguild</requirement>
+        <requirement type="package" version="0.1.1">metguild</requirement>
     </requirements>
     <command detect_errors="exit_code"><![CDATA[
 #import re
@@ -13,14 +13,14 @@
 
 ## Use the Galaxy-visible name instead of the internal dataset path.
 ## Remove a known extension, replace unsafe characters, and limit length.
-## Stage via hard links (or copies across filesystems), not symlinks: MetGuild
-## resolves provenance input paths, and symlinks expose Galaxy UUID filenames.
+## Stage inputs using symbolic links. MetGuild v0.1.1 preserves
+## user-readable link names in SQLite and HTML provenance.
 #set $matrix_label = re.sub(r'[^A-Za-z0-9._-]', '_', re.sub(r'(?i)\.(csv|tsv|tabular)$', '', str($matrix.element_identifier))).strip('._')[:80]
 #if not $matrix_label:
     #set $matrix_label = 'input'
 #end if
 #set $matrix_filename = 'matrix_' + $matrix_label + '.' + $input_format
-(ln -L '$matrix' '$matrix_filename' 2>/dev/null || cp '$matrix' '$matrix_filename') &&
+ln -s '$matrix' '$matrix_filename' &&
 
 #if $taxonomy:
     #set $taxonomy_label = re.sub(r'[^A-Za-z0-9._-]', '_', re.sub(r'(?i)\.(csv|tsv|tabular)$', '', str($taxonomy.element_identifier))).strip('._')[:80]
@@ -33,7 +33,7 @@
         #set $taxonomy_format = 'tsv'
     #end if
     #set $taxonomy_filename = 'taxonomy_' + $taxonomy_label + '.' + $taxonomy_format
-    (ln -L '$taxonomy' '$taxonomy_filename' 2>/dev/null || cp '$taxonomy' '$taxonomy_filename') &&
+    ln -s '$taxonomy' '$taxonomy_filename' &&
 #end if
 
 metguild
@@ -169,8 +169,8 @@ metguild
             <output name="html_report" ftype="html">
                 <assert_contents>
                     <has_text text="MetGuild"/>
-                    <has_text text="&quot;input_file&quot;: &quot;matrix_binary_matrix.csv&quot;"/>
-                    <has_text text="&quot;taxonomy_file&quot;: &quot;taxonomy_Example_taxonomy.tsv&quot;"/>
+                    <has_text text="matrix_binary_matrix.csv"/>
+                    <has_text text="taxonomy_Example_taxonomy.tsv"/>
                 </assert_contents>
             </output>
             <output_collection name="k_plots" count="2"/>
@@ -198,8 +198,8 @@ metguild
             <output name="html_report" ftype="html">
                 <assert_contents>
                     <has_text text="MetGuild"/>
-                    <has_text text="&quot;input_file&quot;: &quot;matrix_proportional_matrix.tsv&quot;"/>
-                    <has_text text="&quot;taxonomy_file&quot;: &quot;taxonomy_Example_taxonomy.tsv&quot;"/>
+                    <has_text text="matrix_proportional_matrix.tsv"/>
+                    <has_text text="taxonomy_Example_taxonomy.tsv"/>
                 </assert_contents>
             </output>
             <output_collection name="k_plots" count="2"/>
@@ -408,9 +408,9 @@ separate downstream analysis step.
     author = {Oni, Faith I.},
     title = {MetGuild: A Genome-Resolved Workflow for Identifying Metabolic Potential Guilds},
     year = {2026},
-    version = {0.1.0},
+    version = {0.1.1},
     url = {https://github.com/faithoni/MetGuild_workflow},
-    note = {MetGuild v0.1.0, GitHub software repository}
+    note = {MetGuild v0.1.1, GitHub software repository}
 }
         ]]></citation>
     </citations>

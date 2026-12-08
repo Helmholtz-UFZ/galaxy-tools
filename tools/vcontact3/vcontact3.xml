@@ -1,0 +1,186 @@
+<tool id="vcontact3" name="vCONTACT3" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="22.05">
+    <description>classify viral genomes</description>
+
+    <macros>
+        <token name="@TOOL_VERSION@">3.1.6</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+
+    <requirements>
+        <requirement type="package" version="@TOOL_VERSION@">vcontact3</requirement>
+        <requirement type="package" version="2.3.3">pandas</requirement>
+    </requirements>
+
+    <version_command><![CDATA[
+        vcontact3 version
+    ]]></version_command>
+
+    <command detect_errors="exit_code"><![CDATA[
+        vcontact3 run
+            #if $input_mode.mode == "nucleotide"
+                --nucleotide '$input_mode.nucleotide'
+                $input_mode.pyrodigal_gv
+                $input_mode.virus_only
+            #else
+                --proteins '$input_mode.proteins'
+                --gene2genome '$input_mode.gene2genome'
+            #end if
+            #if $genome_lengths
+                --len-nucleotide '$genome_lengths'
+            #end if
+            --output results
+            --db-path '$database.fields.path'
+            --db-version '$database.fields.version'
+            --db-domain '$db_domain'
+            --default-realm '$default_realm'
+            --distance-metric '$distance_metric'
+            -i $max_iterations
+            --threads \${GALAXY_SLOTS:-4}
+            $reduce_memory
+            --no-progress
+    ]]></command>
+
+    <inputs>
+        <conditional name="input_mode">
+            <param name="mode" type="select" label="Input sequence type">
+                <option value="nucleotide" selected="true">Nucleotide sequences</option>
+                <option value="protein">Protein sequences</option>
+            </param>
+
+            <when value="nucleotide">
+                <param name="nucleotide" type="data" format="fasta"
+                       label="Viral nucleotide sequences"/>
+                <param name="pyrodigal_gv" type="boolean"
+                       truevalue="--pyrodigal-gv" falsevalue=""
+                       checked="false"
+                       label="Enable Pyrodigal-gv models"/>
+                <param name="virus_only" type="boolean"
+                       truevalue="--virus-only" falsevalue=""
+                       checked="false"
+                       label="Use only viral gene-calling models"/>
+            </when>
+
+            <when value="protein">
+                <param name="proteins" type="data" format="fasta"
+                       label="Viral protein sequences"/>
+                <param name="gene2genome" type="data" format="tabular,csv"
+                       label="Gene-to-genome mapping"/>
+            </when>
+        </conditional>
+
+        <param name="genome_lengths" type="data"
+               format="tabular,csv" optional="true"
+               label="Genome length file"
+               help="Optional genome lengths for normalization."/>
+
+        <param name="database" type="select" label="Reference database">
+            <options from_data_table="vcontact3">
+                <validator type="no_options"
+                           message="No vCONTACT3 reference database is installed."/>
+            </options>
+        </param>
+
+        <param name="db_domain" type="select" label="Database domain">
+            <option value="prokaryotes" selected="true">Prokaryotes</option>
+            <option value="bacteria">Bacteria</option>
+            <option value="archaea">Archaea</option>
+            <option value="eukaryotes">Eukaryotes</option>
+        </param>
+
+        <param name="default_realm" type="select" label="Default viral realm">
+            <option value="Duplodnaviria" selected="true">Duplodnaviria</option>
+            <option value="Monodnaviria">Monodnaviria</option>
+            <option value="Adnaviria">Adnaviria</option>
+            <option value="Varidnaviria">Varidnaviria</option>
+        </param>
+
+        <param name="distance_metric" type="select" label="Distance metric">
+            <option value="SqRoot" selected="true">Square root</option>
+            <option value="VirClust">VirClust</option>
+            <option value="Shorter">Shorter</option>
+            <option value="Jaccard">Jaccard</option>
+        </param>
+
+        <param name="max_iterations" type="integer"
+               value="3" min="1"
+               label="Maximum iterations per component"/>
+
+        <param name="reduce_memory" type="boolean"
+               truevalue="--reduce-memory" falsevalue=""
+               checked="false"
+               label="Reduce memory usage"/>
+    </inputs>
+
+    <outputs>
+        <data name="assignments" format="csv"
+              from_work_dir="results/exports/final_assignments.csv"
+              label="${tool.name} on ${on_string}: Taxonomic assignments"/>
+
+        <data name="performance" format="csv"
+              from_work_dir="results/exports/performance_metrics.csv"
+              label="${tool.name} on ${on_string}: Clustering performance"/>
+    </outputs>
+
+
+    <tests>
+        <test expect_num_outputs="2">
+            <conditional name="input_mode">
+                <param name="mode" value="nucleotide"/>
+                <param name="nucleotide" value="phage_genomes.fasta"/>
+            </conditional>
+            <param name="database" value="230"/>
+            <param name="db_domain" value="prokaryotes"/>
+            <param name="reduce_memory" value="true"/>
+            <output name="assignments">
+                <assert_contents>
+                    <has_text text="Genome"/>
+                    <has_text text="Reference"/>
+                    <has_text text="realm_prediction"/>
+                    <has_text text="genus_prediction"/>
+                    <has_text text="Test_NC_000866.4"/>
+                    <has_text text="Test_NC_001416.1"/>
+                </assert_contents>
+            </output>
+            <output name="performance">
+                <assert_contents>
+                    <has_text text="Sensitivity"/>
+                    <has_text text="Accuracy"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+
+    <help><![CDATA[
+.. class:: infomark
+
+**What it does**
+
+vCONTACT3 performs hierarchical taxonomic classification of viral
+genomes using protein-sharing relationships and reference databases.
+
+**Inputs**
+
+- Viral nucleotide sequences in FASTA format.
+- Alternatively, protein sequences and a gene-to-genome mapping file.
+- A reference database installed through the vCONTACT3 Data Manager.
+
+**Outputs**
+
+- Taxonomic assignments: the original final_assignments.csv file.
+- Clustering performance: the original performance_metrics.csv file.
+
+Clustering performance metrics describe clustering evaluation and
+should not be interpreted as individual genome prediction probabilities.
+
+The original vCONTACT3 results are retained without additional
+filtering or consensus taxonomy assignment.
+
+**Documentation**
+
+https://vcontact3.readthedocs.io/
+    ]]></help>
+
+    <citations>
+        <citation type="doi">10.1038/s41587-025-02946-9</citation>
+    </citations>
+</tool>

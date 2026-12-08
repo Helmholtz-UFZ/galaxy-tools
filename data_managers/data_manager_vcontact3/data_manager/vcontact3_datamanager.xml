@@ -1,6 +1,10 @@
 <?xml version="1.0"?>
 <tool id="vcontact3_build_database" name="vCONTACT3" tool_type="manage_data" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="22.05">
     <description>database builder</description>
+    <creator>
+        <person givenName="Asaad" familyName="Ataa" identifier="https://orcid.org/0000-0002-0399-0615" url="https://github.com/AboJoan"/>
+        <organization name="Department Computational Biology and Chemistry (COMPBC), Helmholtz Centre for Environmental Research (UFZ)"/>
+    </creator>
     <macros>
         <token name="@TOOL_VERSION@">3.1.6</token>
         <token name="@VERSION_SUFFIX@">0</token>

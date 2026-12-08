@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<tool id="vcontact3_build_database" name="vCONTACT3" tool_type="manage_data" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="22.05">
+    <description>database builder</description>
+    <creator>
+        <person givenName="Asaad" familyName="Ataa" identifier="https://orcid.org/0000-0002-0399-0615" url="https://github.com/AboJoan"/>
+        <organization name="Department Computational Biology and Chemistry (COMPBC), Helmholtz Centre for Environmental Research (UFZ)"/>
+    </creator>
+    <macros>
+        <token name="@TOOL_VERSION@">3.1.6</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <requirements>
+        <requirement type="package" version="@TOOL_VERSION@">vcontact3</requirement>
+        <requirement type="package" version="8.12.1">curl</requirement>
+    </requirements>
+    <version_command><![CDATA[
+        vcontact3 version
+    ]]></version_command>
+    <command detect_errors="exit_code"><![CDATA[
+        mkdir -p '$out_file.extra_files_path/database' &&
+        vcontact3 prepare_databases
+            --get-version '$version'
+            --set-location '$out_file.extra_files_path/database' &&
+        python '$__tool_directory__/register_database.py'
+            --database '$out_file.extra_files_path/database'
+            --requested-version '$version'
+            --output '$out_file'
+    ]]></command>
+    <inputs>
+        <param name="version" type="text" value="latest"
+               label="Database version"
+               help="Enter latest or a specific compatible database version.">
+            <validator type="regex" message="Enter latest or a numeric database version.">^(latest|[0-9]+)$</validator>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="out_file" format="data_manager_json"/>
+    </outputs>
+    <tests>
+        <test>
+            <param name="version" value="230"/>
+            <output name="out_file">
+                <assert_contents>
+                    <has_text text='"value": "230"'/>
+                    <has_text text='"name": "Version 230"'/>
+                    <has_text text='"version": "230"'/>
+                    <has_text text='"path": "database"'/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help><![CDATA[
+Download and register a vCONTACT3 reference database.
+
+Enter latest to download the latest compatible database,
+or specify a database version explicitly.
+
+The downloaded database version is registered in the Galaxy
+data table for reproducible viral taxonomy analysis.
+
+Database documentation:
+https://vcontact3.readthedocs.io/en/latest/databases.html
+    ]]></help>
+    <citations>
+        <citation type="doi">10.1038/s41587-025-02946-9</citation>
+    </citations>
+</tool>

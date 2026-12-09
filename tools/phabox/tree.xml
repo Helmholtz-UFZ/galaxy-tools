@@ -6,9 +6,7 @@
     <xrefs>
         <xref type="bio.tools">phabox</xref>
     </xrefs>
-    <requirements>
-        <requirement type="package" version="@TOOL_VERSION@">phabox</requirement>
-    </requirements>
+    <expand macro="requirements"/>
     <command detect_errors="exit_code"><![CDATA[
         phabox2 --task tree
             @GENERAL@
@@ -17,10 +15,17 @@
     <inputs>
         <expand macro="general"/>
         <expand macro="tree"/>
+        <param name="supp_outputs" type="select" multiple="true" optional="true" label="Supplementary outputs">
+            <option value="without_db">Marker sequences without database</option>
+        </param>
     </inputs>
     <outputs>
         <collection name="marker_genes" format="fasta" type="list">
             <discover_datasets pattern="found_marker_(?P&lt;designation&gt;.+)_combined_db.fa" directory="output/final_prediction/tree_supplementary"/>
+        </collection>
+        <collection name="marker_genes_without_db" format="fasta" type="list" label="${tool.name} on ${on_string}: marker sequences without database">
+            <discover_datasets pattern="found_marker_(?P&lt;designation&gt;.+)_without_db.fa" directory="output/final_prediction/tree_supplementary"/>
+            <filter>supp_outputs and "without_db" in supp_outputs</filter>
         </collection>
     </outputs>
     <tests>
@@ -36,6 +41,24 @@
                 <element name="terl">
                     <assert_contents>
                         <has_text text=">" n="4672"/>
+                    </assert_contents>
+                </element>
+            </output_collection>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="dbdir" value="phaboxdb"/>
+            <param name="contigs" value="example_contigs.fa" location="https://github.com/KennthShang/PhaBOX/releases/download/v2/example_contigs.fa"/>
+            <param name="supp_outputs" value="without_db"/>
+            <output_collection name="marker_genes" count="2"/>
+            <output_collection name="marker_genes_without_db" count="2">
+                <element name="portal">
+                    <assert_contents>
+                        <has_text text=">"/>
+                    </assert_contents>
+                </element>
+                <element name="terl">
+                    <assert_contents>
+                        <has_text text=">"/>
                     </assert_contents>
                 </element>
             </output_collection>

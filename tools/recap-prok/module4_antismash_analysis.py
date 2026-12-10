@@ -2,8 +2,11 @@
 import argparse
 import csv
 import json
+import re
 
 import matplotlib.pyplot as plt
+
+__version__ = "0.2.0"
 
 
 def extract_records(path):
@@ -18,7 +21,11 @@ def extract_records(path):
 
     for record in data["records"]:
         if not isinstance(record, dict) or not isinstance(record.get("areas"), list):
-            raise SystemExit("Each antiSMASH record must contain an areas array")
+            raise SystemExit(
+                "Unsupported antiSMASH JSON structure: each record must "
+                "contain an areas array. Please provide native antiSMASH "
+                "JSON results containing BGC area annotations."
+            )
 
     return data["records"]
 
@@ -44,11 +51,18 @@ def classify(prod):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--version", action="version", version=__version__)
     ap.add_argument("--antismash-json", required=True)
     ap.add_argument("--label", default="Re-annotated")
     ap.add_argument("--out", required=True)
     ap.add_argument("--out-pdf", required=True)
     args = ap.parse_args()
+
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._:+-]*", args.label):
+        ap.error(
+            "Dataset label may contain letters, digits, spaces and "
+            ". _ : + - and must start with a letter or digit."
+        )
 
     counts = {}
     for rec in extract_records(args.antismash_json):
@@ -59,7 +73,7 @@ def main():
                 counts[cls] = counts.get(cls, 0) + 1
 
     with open(args.out, "w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh, delimiter="\t")
+        w = csv.writer(fh, delimiter="\t", lineterminator="\n")
         w.writerow(["Dataset", "Canonical_Class", "BGC_count"])
         for cls in sorted(counts):
             w.writerow([args.label, cls, counts[cls]])

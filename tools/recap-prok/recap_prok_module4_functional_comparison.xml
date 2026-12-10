@@ -90,6 +90,9 @@ Reported metrics
 GO identifiers are classified into BP, MF, and CC namespaces using the
 Gene Ontology reference selected from the Galaxy ``gene_ontology`` data table.
 
+The production reference is the official ``go-basic.obo`` ontology
+installed through the Galaxy Gene Ontology Data Manager.
+
 The eggNOG-mapper tables must contain the ``#query``, ``COG_category``,
 ``GOs``, and ``KEGG_ko`` columns.
 

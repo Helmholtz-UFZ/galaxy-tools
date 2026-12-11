@@ -12,7 +12,7 @@
     <command detect_errors="exit_code"><![CDATA[
 #import os, re
 #set $sample_id = re.sub(r'[^\w.-]', '_', os.path.splitext(str($input.element_identifier or 'query'))[0])
-#if $alignment_mode.mode == "align"
+#if $alignment_mode == "align"
     ## the E. coli 16S rRNA reference (GenBank J01859.1) is installed by the
     ## hvrlocator conda package; only the standard library is imported here so that
     ## this does not depend on the numerical stack of the environment
@@ -33,21 +33,14 @@ mv hvrlocator_out/hvrlocator_output.txt '$output'
     <inputs>
         <param name="input" type="data" format="fasta" label="Amplicon sequencing variants (ASVs)"
             help="16S rRNA amplicon sequences in FASTA format. All sequences of one dataset are treated as one sample; the dataset name is used as sample ID in the result table."/>
-        <conditional name="alignment_mode">
-            <param name="mode" type="select" label="Input sequences"
-                help="HVRLocator needs the query sequences to be aligned to the full-length E. coli 16S rRNA gene (J01859.1), because the alignment columns are interpreted as positions in that reference. The reference is installed with the HVRLocator package.">
-                <option value="align" selected="true">Unaligned ASVs (align to the reference with MAFFT)</option>
-                <option value="aligned">Alignment that already contains the reference</option>
-            </param>
-            <when value="align">
-            </when>
-            <when value="aligned">
-                <!-- no reference needed: for the fasta subcommand HVRLocator only
-                     checks that the file given with the ecoli option exists and
-                     then ignores it, because the positions are read from the
-                     alignment columns -->
-            </when>
-        </conditional>
+        <!-- for the fasta subcommand the reference is only checked to exist and is
+             otherwise ignored, because the positions are read from the alignment
+             columns, hence the aligned mode needs no further parameters -->
+        <param name="alignment_mode" type="select" label="Input sequences"
+            help="HVRLocator needs the query sequences to be aligned to the full-length E. coli 16S rRNA gene (J01859.1), because the alignment columns are interpreted as positions in that reference. The reference is installed with the HVRLocator package.">
+            <option value="align" selected="true">Unaligned ASVs (align to the reference with MAFFT)</option>
+            <option value="aligned">Alignment that already contains the reference</option>
+        </param>
         <expand macro="threshold"/>
     </inputs>
     <outputs>
@@ -56,13 +49,13 @@ mv hvrlocator_out/hvrlocator_output.txt '$output'
     <tests>
         <test expect_num_outputs="1">
             <param name="input" value="asv_query.fa" ftype="fasta"/>
-            <param name="alignment_mode|mode" value="align"/>
+            <param name="alignment_mode" value="align"/>
             <param name="threshold" value="0.6"/>
             <output name="output" file="asv_query_result.tsv" compare="diff"/>
         </test>
         <test expect_num_outputs="1">
             <param name="input" value="aligned_asvs.fa" ftype="fasta"/>
-            <param name="alignment_mode|mode" value="aligned"/>
+            <param name="alignment_mode" value="aligned"/>
             <param name="threshold" value="0.6"/>
             <output name="output" file="aligned_asvs_result.tsv" compare="diff"/>
         </test>
@@ -71,7 +64,7 @@ mv hvrlocator_out/hvrlocator_output.txt '$output'
              into a failed job -->
         <test expect_failure="true">
             <param name="input" value="single_sequence.fa" ftype="fasta"/>
-            <param name="alignment_mode|mode" value="aligned"/>
+            <param name="alignment_mode" value="aligned"/>
         </test>
     </tests>
     <help><![CDATA[

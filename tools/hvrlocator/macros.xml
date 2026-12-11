@@ -1,0 +1,61 @@
+<macros>
+    <token name="@TOOL_VERSION@">0.2</token>
+    <token name="@VERSION_SUFFIX@">0</token>
+    <token name="@PROFILE@">24.2</token>
+
+    <xml name="creator">
+        <creator>
+            <person givenName="Matthias" familyName="Bernt" identifier="https://orcid.org/0000-0003-3763-0797" url="https://github.com/bernt-matthias"/>
+            <organization name="Helmholtz Centre for Environmental Research - UFZ, Department of Environmental Informatics" url="https://www.ufz.de/index.php?en=34216"/>
+        </creator>
+    </xml>
+
+    <xml name="xrefs">
+        <xrefs>
+            <xref type="bio.tools">hvrlocator</xref>
+        </xrefs>
+    </xml>
+
+    <xml name="requirements">
+        <requirements>
+            <!-- hvrlocator installs the data files upstream distributes (ecoli.fa,
+                 ecoli.tsv with the HV region boundaries, ecoli_rf_model.npz; all
+                 CC0-1.0) and declares fastp, vsearch and sra-tools, which it calls
+                 itself. mafft is declared here because this wrapper aligns the
+                 input of the fasta mode itself. -->
+            <requirement type="package" version="@TOOL_VERSION@">hvrlocator</requirement>
+            <requirement type="package" version="7.526">mafft</requirement>
+        </requirements>
+    </xml>
+
+    <xml name="version_command">
+        <!-- Galaxy writes the job script with "set -e", so a version command that
+             exits non-zero aborts the job. The fallback keeps the job alive if the
+             package metadata is unavailable (the tool command would fail anyway). -->
+        <version_command><![CDATA[{ python -c "import importlib.metadata as m; print(m.version('hvrlocator'))" || echo "unknown"; }]]></version_command>
+    </xml>
+
+    <xml name="citations">
+        <citations>
+            <citation type="doi">10.1093/gigascience/giag040</citation>
+        </citations>
+    </xml>
+
+    <xml name="edam_topics">
+        <edam_topics>
+            <edam_topic>topic_0080</edam_topic>
+            <edam_topic>topic_3174</edam_topic>
+        </edam_topics>
+    </xml>
+
+    <xml name="edam_operations">
+        <edam_operations>
+            <edam_operation>operation_0292</edam_operation>
+        </edam_operations>
+    </xml>
+
+    <xml name="threshold">
+        <param argument="--threshold" type="float" min="0" max="1" value="0.6" label="Coverage threshold"
+            help="A hypervariable (HV) region counts as covered if at least this fraction of its length is spanned by the median alignment coordinates. Covered regions determine the predicted start and end HV region, regions that are only partially covered are listed in the Warnings column."/>
+    </xml>
+</macros>

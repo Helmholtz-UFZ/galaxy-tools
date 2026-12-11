@@ -1,5 +1,5 @@
 <macros>
-    <token name="@TOOL_VERSION@">0.1</token>
+    <token name="@TOOL_VERSION@">0.2</token>
     <token name="@VERSION_SUFFIX@">0</token>
     <token name="@PROFILE@">24.2</token>
 
@@ -18,14 +18,13 @@
 
     <xml name="requirements">
         <requirements>
-            <!-- A single requirement on purpose: the conda package declares every
-                 program the alignment step calls (mafft) together with
-                 scikit-learn (the shipped rf_model.pkl was pickled with 1.1.3) and
-                 installs the data files upstream distributes (ecoli.fa,
-                 rf_model.pkl, both CC0-1.0). A single requirement also means that
-                 the tests can run in a plain conda environment without a mulled
-                 container. -->
+            <!-- hvrlocator installs the data files upstream distributes (ecoli.fa,
+                 ecoli.tsv with the HV region boundaries, ecoli_rf_model.npz; all
+                 CC0-1.0) and declares fastp, vsearch and sra-tools, which it calls
+                 itself. mafft is declared here because this wrapper aligns the
+                 input of the fasta mode itself. -->
             <requirement type="package" version="@TOOL_VERSION@">hvrlocator</requirement>
+            <requirement type="package" version="7.526">mafft</requirement>
         </requirements>
     </xml>
 

@@ -13,16 +13,16 @@
 #import os, re
 #set $sample_id = re.sub(r'[^\w.-]', '_', os.path.splitext(str($input.element_identifier or 'query'))[0])
 #if $alignment_mode.mode == "align"
-## the E. coli 16S rRNA reference (GenBank J01859.1) is installed by the
-## hvrlocator conda package; only the standard library is imported here so that
-## this does not depend on the numerical stack of the environment
-reference=\$(python -c 'import os, sys; p = os.path.join(sys.prefix, "share", "hvrlocator", "ecoli.fa"); print(p) if os.path.isfile(p) else sys.exit("ERROR: E. coli 16S rRNA reference not found in the hvrlocator package: " + p)') &&
-ln -s '$input' query.fa &&
-## --keeplength keeps the reference length and hence the coordinate system
-## that HVRLocator's hard coded hypervariable regions refer to
-mafft --thread \${GALAXY_SLOTS:-1} --6merpair --nuc --keeplength --addfragments query.fa "\$reference" > '${sample_id}.fa' &&
+    ## the E. coli 16S rRNA reference (GenBank J01859.1) is installed by the
+    ## hvrlocator conda package; only the standard library is imported here so that
+    ## this does not depend on the numerical stack of the environment
+    reference=\$(python -c 'import os, sys; p = os.path.join(sys.prefix, "share", "hvrlocator", "ecoli.fa"); print(p) if os.path.isfile(p) else sys.exit("ERROR: E. coli 16S rRNA reference not found in the hvrlocator package: " + p)') &&
+    ln -s '$input' query.fa &&
+    ## --keeplength keeps the reference length and hence the coordinate system
+    ## that the hypervariable region boundaries (ecoli.tsv) refer to
+    mafft --thread \${GALAXY_SLOTS:-1} --6merpair --nuc --keeplength --addfragments query.fa "\$reference" > '${sample_id}.fa' &&
 #else
-ln -s '$input' '${sample_id}.fa' &&
+    ln -s '$input' '${sample_id}.fa' &&
 #end if
 hvrlocator fasta --fasta-file '${sample_id}.fa' --output-dir hvrlocator_out --threshold $threshold &&
 ## HVRLocator reports a fatal problem as an 'Error' line in its result file and
@@ -80,7 +80,7 @@ mv hvrlocator_out/hvrlocator_output.txt '$output'
 HVRLocator locates the hypervariable (HV) regions V1-V9 of the 16S rRNA gene that are
 spanned by a set of amplicon sequencing variants (ASVs). The positions of the ASVs are
 taken from an alignment to the full-length *E. coli* 16S rRNA gene and compared to the
-nine HV region boundaries hard coded in HVRLocator.
+HV region boundaries of ``ecoli.tsv``.
 
 Typical use cases are the selection of a primer pair that amplifies a region of interest,
 and the *a posteriori* classification of published ASVs by the region they cover.
@@ -109,7 +109,7 @@ Column                                       Description
 ============================================ ====================================================
 ``Sample_ID``                                dataset name
 ``Primer_Presence``                          ``NA`` for FASTA input (primer prediction needs base qualities)
-``Score_Primer_Presence``                    ``NA`` for FASTA input (only available for SRA reads)
+``Score_Primer_Presence``                    ``NA`` for FASTA input (primer prediction needs base qualities)
 ``Min_Alignment_start``                      first aligned position of any query sequence
 ``Max_Alignment_end``                        last aligned position of any query sequence
 ``Average_Alignment_start``/``..._end``      mean alignment start/end
@@ -123,10 +123,11 @@ Column                                       Description
 
 Coordinates are 0-based offsets in the aligned *E. coli* 16S rRNA reference, so a
 ``Min_Alignment_start`` of 0 means the first base of the reference. The HV region
-boundaries are the ones hard coded in HVRLocator: V1 0-96, V2 97-299, V3 300-479,
-V4 480-811, V5 812-885, V6 886-1065, V7 1066-1180, V8 1181-1372, V9 1373-1600. Note that
-the window HVRLocator uses for V9 extends 59 bases beyond the 3' end of the 1541 nt
-reference, so the coverage reported for V9 is at most 0.74.
+boundaries come from ``ecoli.tsv``, which the HVRLocator package installs together with the
+reference: V1 0-96, V2 97-299, V3 300-479, V4 480-811, V5 812-885, V6 886-1065,
+V7 1066-1180, V8 1181-1372, V9 1373-1600. Note that the window HVRLocator uses for V9
+extends 59 bases beyond the 3' end of the 1541 nt reference, so the coverage reported for
+V9 is at most 0.74.
     ]]></help>
     <expand macro="citations"/>
 </tool>

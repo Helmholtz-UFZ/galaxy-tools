@@ -1,0 +1,161 @@
+<tool id="hvrlocator_fastq" name="HVRLocator FASTQ" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@" license="MIT">
+    <description>predict the hypervariable regions spanned by 16S amplicon reads</description>
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="creator"/>
+    <expand macro="edam_topics"/>
+    <expand macro="edam_operations"/>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <expand macro="version_command"/>
+    <command detect_errors="exit_code"><![CDATA[
+#import re
+## HVRLocator names its output files after the sample ID, which is the dataset
+## name (the collection name for paired-end input)
+#if $input_type.type == "single"
+    #set $raw = str($input_type.input.element_identifier or 'sample')
+    #set $gz1 = str($input_type.input.ext).endswith('.gz')
+    #set $gz2 = False
+#else
+    #set $raw = str($input_type.input.name or $input_type.input['forward'].element_identifier or 'sample')
+    #set $gz1 = str($input_type.input['forward'].ext).endswith('.gz')
+    #set $gz2 = str($input_type.input['reverse'].ext).endswith('.gz')
+#end if
+#set $sample_id = re.sub(r'[^\w.-]', '_', re.sub(r'\.(fastq|fq)(\.gz)?$', '', $raw))
+## keep the compression suffix: HVRLocator decides from it how to read the file
+#set $f1 = 'query_1.fastq.gz' if $gz1 else 'query_1.fastq'
+#set $f2 = 'query_2.fastq.gz' if $gz2 else 'query_2.fastq'
+#if $input_type.type == "single"
+    ln -s '$input_type.input' $f1 &&
+    hvrlocator fastq --fastq1 $f1 ${'' if $predict_primers else '--no-model'} --sample-id '$sample_id' --output-dir hvrlocator_out --report-dir fastp_report --threshold $threshold --min-reads $min_reads --threads \${GALAXY_SLOTS:-1} &&
+#else
+    ln -s '$input_type.input['forward']' $f1 &&
+    ln -s '$input_type.input['reverse']' $f2 &&
+    hvrlocator fastq --fastq1 $f1 --fastq2 $f2 ${'' if $predict_primers else '--no-model'} --sample-id '$sample_id' --output-dir hvrlocator_out --report-dir fastp_report --threshold $threshold --min-reads $min_reads --threads \${GALAXY_SLOTS:-1} &&
+#end if
+mv 'hvrlocator_out/${sample_id}_hvrlocator_output.txt' '$output' &&
+mv 'fastp_report/${sample_id}_fastp.html' '$report'
+]]></command>
+    <inputs>
+        <conditional name="input_type">
+            <param name="type" type="select" label="FASTQ input" help="Paired-end reads are merged with vsearch before the alignment; single-end reads are used as they are.">
+                <option value="single" selected="true">Single-end reads</option>
+                <option value="paired">Paired-end reads (paired collection)</option>
+            </param>
+            <when value="single">
+                <param name="input" type="data" format="fastqsanger,fastqsanger.gz" label="Single-end reads"/>
+            </when>
+            <when value="paired">
+                <param name="input" type="data_collection" collection_type="paired" format="fastqsanger,fastqsanger.gz" label="Paired-end reads" help="The name of the collection is used as sample ID in the result table."/>
+            </when>
+        </conditional>
+        <param argument="--min-reads" type="integer" min="1" value="500" label="Minimum number of reads"
+            help="Samples with fewer reads are not analysed and the job fails."/>
+        <param name="predict_primers" type="boolean" checked="true" label="Predict primer presence"
+            help="Predict from the positional quality scores of the first ten bases of the reads whether a primer is present. Needs the Random Forest model shipped with HVRLocator."/>
+        <expand macro="threshold"/>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}: hypervariable regions"/>
+        <data name="report" format="html" label="${tool.name} on ${on_string}: fastp report"/>
+    </outputs>
+    <tests>
+        <!-- 600 synthetic reads of 500 bp spanning V4 and V5 of the reference -->
+        <test expect_num_outputs="2">
+            <param name="input_type|type" value="single"/>
+            <param name="input_type|input" value="reads_se.fastq" ftype="fastqsanger"/>
+            <param name="min_reads" value="500"/>
+            <param name="predict_primers" value="true"/>
+            <param name="threshold" value="0.6"/>
+            <output name="output" file="reads_se_result.tsv" compare="diff"/>
+            <output name="report">
+                <assert_contents>
+                    <has_text text="fastp"/>
+                </assert_contents>
+            </output>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="input_type|type" value="paired"/>
+            <param name="input_type|input">
+                <collection type="paired" name="reads_pe">
+                    <element name="forward" value="reads_pe_1.fastq.gz" ftype="fastqsanger.gz"/>
+                    <element name="reverse" value="reads_pe_2.fastq.gz" ftype="fastqsanger.gz"/>
+                </collection>
+            </param>
+            <param name="min_reads" value="500"/>
+            <param name="predict_primers" value="false"/>
+            <param name="threshold" value="0.6"/>
+            <output name="output" file="reads_pe_result.tsv" compare="diff"/>
+            <output name="report">
+                <assert_contents>
+                    <has_text text="fastp"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- fewer reads than the minimum: HVRLocator skips the sample and exits
+             with status 1 -->
+        <test expect_failure="true">
+            <param name="input_type|type" value="single"/>
+            <param name="input_type|input" value="reads_small.fastq" ftype="fastqsanger"/>
+            <param name="min_reads" value="500"/>
+        </test>
+    </tests>
+    <help><![CDATA[
+**What it does**
+
+HVRLocator locates the hypervariable (HV) regions V1-V9 of the 16S rRNA gene that are
+spanned by the reads of a 16S rRNA amplicon sequencing library. Typical use cases are the
+selection of a primer pair that amplifies a region of interest, and the *a posteriori*
+classification of published reads by the region they cover.
+
+**Inputs**
+
+- *FASTQ input*: single-end reads, or a paired collection of forward and reverse reads.
+  Compressed (``.gz``) datasets are supported.
+- *Minimum number of reads*: samples with fewer reads are not analysed.
+- *Coverage threshold*: a HV region counts as covered if at least this fraction of its
+  length is spanned by the median alignment start and end of the (merged) reads.
+
+Reads are quality filtered with ``fastp``, merged with ``vsearch`` (paired-end only) and
+aligned to the full-length *E. coli* 16S rRNA gene with
+``mafft --6merpair --nuc --keeplength --addfragments``. The alignment is then summarised
+by the same code that the HVRLocator FASTA tool uses.
+
+The reference is the GenBank record `J01859.1
+<https://www.ncbi.nlm.nih.gov/nuccore/J01859.1>`_ (*E. coli* 16S ribosomal RNA, complete
+sequence, 1541 nt), the same file that is distributed with HVRLocator and that its HV
+region boundaries (``ecoli.tsv``) refer to. Both are installed by the HVRLocator package.
+
+**Outputs**
+
+- A tabular file with one row per sample; ``Sample_ID`` is the dataset name (the
+  collection name for paired-end input):
+
+  ================================================ ====================================================
+  Column                                            Description
+  ================================================ ====================================================
+  ``Sample_ID``                                     sample name
+  ``Primer_Presence``                               whether the primer model predicts a primer (``TRUE``/``FALSE``)
+  ``Score_Primer_Presence``                         probability predicted by the model
+  ``Min_Alignment_start``                           first aligned position of any read
+  ``Max_Alignment_end``                             last aligned position of any read
+  ``Average_Alignment_start``/``..._end``           mean alignment start/end
+  ``Median_Alignment_start``/``..._end``            median alignment start/end (used for the prediction)
+  ``Predicted_HV_region_start``/``..._end``         HV region the median start/end falls into
+  ``Coverage_based_HV_region_start``/``...``        first/last HV region covered above the threshold
+  ``Coverage_HV_region_start``/``..._end``          fraction of the start/end HV region that is covered
+  ``Warnings``                                      HV regions that are only partially covered
+  ``Cov_V1`` ... ``Cov_V9``                         fraction of each HV region that is covered
+  ================================================ ====================================================
+
+  Coordinates are 0-based offsets in the aligned *E. coli* 16S rRNA reference, so a
+  ``Min_Alignment_start`` of 0 means the first base of the reference.
+- The ``fastp`` report of the read filtering, as HTML.
+
+Primer presence is predicted from the positional quality scores of the first ten bases of
+the filtered reads, using the Random Forest model that is shipped with HVRLocator. Turn
+the prediction off to get ``NA`` in the two primer columns.
+    ]]></help>
+    <expand macro="citations"/>
+</tool>

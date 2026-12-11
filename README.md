@@ -51,7 +51,7 @@ Tools for data conversion and data wrangling
 
 ### Metagenomics
 Tools to characterise 16S rRNA amplicon data
-- [**HVRLocator**](https://toolshed.g2.bx.psu.edu/view/ufz/hvrlocator_fasta) with HVRLocator, predicts the hypervariable regions spanned by 16S ASVs
+- [**HVRLocator**](https://toolshed.g2.bx.psu.edu/view/ufz/hvrlocator) with HVRLocator, predicts the hypervariable regions spanned by 16S ASVs and amplicon reads
 
 ### Related Matherial
 #### OMERO

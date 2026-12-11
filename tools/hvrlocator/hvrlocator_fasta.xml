@@ -44,7 +44,7 @@ mv hvrlocator_out/hvrlocator_output.txt '$output'
         <expand macro="threshold"/>
     </inputs>
     <outputs>
-        <data name="output" format="tabular" label="${tool.name} on ${on_string}: hypervariable regions"/>
+        <data name="output" format="tabular"/>
     </outputs>
     <tests>
         <test expect_num_outputs="1">

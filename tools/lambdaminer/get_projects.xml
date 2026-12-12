@@ -1,12 +1,12 @@
-<tool id="lm_get_projects" name="Get LMDB Projects" version="0.1.0+galaxy0" profile="21.05">
+<tool id="lm_get_projects" name="Get LMDB Projects" version="0.1.0+galaxy1" profile="21.05">
     <requirements>
         <requirement type="package" version="2.2.2">pandas</requirement>
         <requirement type="package" version="2.9.9">psycopg2</requirement>
         <requirement type="package" version="2.0.37">sqlalchemy</requirement>
     </requirements>
     <command detect_errors="exit_code"><![CDATA[
-        #if $test != ""
-            export LAMBDAMINER_CREDENTIALS="$__tool_directory__/test-data/$test";
+        #if $test != ''
+            export LAMBDAMINER_CREDENTIALS='$__tool_directory__/test-data/$test';
         #end if
         python '$__tool_directory__/get_projects.py'
         --login-name '$__user_name__'
@@ -20,8 +20,14 @@
     </outputs>
     <tests>
         <test>
-            <param name="test" value="test_credentials.json"/>
-            <output name="projects" value="test_projects.csv" compare="contains"/>
+            <param name="test" value="test_lmdb_credentials.json"/>
+            <output name="projects" value="get_projects/test_projects.csv" compare="contains"/>
+        </test>
+        <test expect_failure="true">
+            <param name="test" value="test_credentials_false.json"/>
+        </test>
+        <test expect_failure="true">
+            <param name="test" value="test_credentials_nonexistent.json"/>
         </test>
         <test expect_failure="true">
             <param name="test" value="test_credentials_false.json"/>

@@ -1,0 +1,21 @@
+varname                 ; test
+#-----------------------;-------------------------------------------
+# Data Preparation
+sac254_raw              ; setFlags(data='maint')
+level_raw               ; flagRange(min=0)
+water_temp_raw          ; flagRange(min=-1)
+sac254_raw              ; flagRange(min=0, max=60)
+level_raw               ; align(freq='15min')
+water_temp_raw          ; align(freq='15min')
+sac254_raw              ; align(freq='15min')
+# Drift Correcture
+sac254_raw              ; correctDrift(target='sac254_corr', maintenance_field='maint', model='exponential')
+# Multivariate Flagging Procedure
+level_z                 ; processGeneric(field=['level_raw'], target='level_z', func=zScore(x))
+water_z                 ; processGeneric(field=['water_temp_raw'], target='water_z', func=zScore(x))
+sac_z                   ; processGeneric(field=['sac254_raw'], target='sac_z', func=zScore(x))
+kNN_scores              ; assignKNNScore(field=['level_z', 'water_z', 'sac_z'], freq='20D')
+kNN_scores              ; flagByStray(freq='20D')
+level_raw               ; transferFlags(field=['kNN_scores'], label='STRAY')
+sac254_corr             ; transferFlags(field=['kNN_scores'], label='STRAY')
+water_temp_raw          ; transferFlags(field=['kNN_scores'], label='STRAY')

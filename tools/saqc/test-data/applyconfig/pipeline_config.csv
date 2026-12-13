@@ -1,0 +1,9 @@
+varname                                             ;test
+#---------------------------------------------------;--------------------------------------------------
+VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c             ;copyField(target='VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0', label='flagRange', overwrite=False)
+VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0     ;fitLowpassFilter(target='VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0_M_0', cutoff=0.011363624999999988, label='flagRange', nyq=0.5, filter_order=2, fill_method='linear')
+VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0     ;processGeneric(field=['VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0_M_0', 'VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0'], func=(VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0_M_0 - VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0), label='flagRange')
+VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0_M_0 ;dropField(label='flagRange')
+VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0     ;flagZScore(thresh=11.133982462666069, window='18h', min_residuals=4.319921783751079, method='standard', label='flagRange', min_periods=None, center=True, axis=0)
+VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0     ;transferFlags(target='VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c', squeeze=False, label='flagRange', overwrite=False)
+VAR1dd5ab5a_cff9_4d39_816a_de78b0eb5b7c__TEMP_0     ;dropField(label='flagRange')

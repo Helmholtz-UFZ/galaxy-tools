@@ -6,9 +6,7 @@
     <xrefs>
         <xref type="bio.tools">phabox</xref>
     </xrefs>
-    <requirements>
-        <requirement type="package" version="@TOOL_VERSION@">phabox</requirement>
-    </requirements>
+    <expand macro="requirements"/>
     <command detect_errors="exit_code"><![CDATA[
         phabox2 --task contamination
             @GENERAL@

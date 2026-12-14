@@ -6,9 +6,7 @@
     <xrefs>
         <xref type="bio.tools">phabox</xref>
     </xrefs>
-    <requirements>
-        <requirement type="package" version="@TOOL_VERSION@">phabox</requirement>
-    </requirements>
+    <expand macro="requirements"/>
     <command detect_errors="exit_code"><![CDATA[
         phabox2 --task phavip
             @GENERAL@
@@ -50,9 +48,9 @@
             </output>
             <output name="phavip_annotation">
                 <assert_contents>
-                    <has_line line="Genome&#9;ORF&#9;Start&#9;End&#9;Strand&#9;GC&#9;Annotation&#9;pident&#9;coverage"/>
+                    <has_line line="Genome&#9;ORF&#9;Start&#9;End&#9;Strand&#9;GC&#9;Annotation&#9;pident&#9;coverage&#9;cloest_gene"/>
                     <has_n_lines n="8995"/>
-                    <has_n_columns n="9"/>
+                    <has_n_columns n="10"/>
                 </assert_contents>
             </output>
         </test>
@@ -81,6 +79,7 @@ In addition the gene annotation itself can be produced:
 - Strand: forward (1) or backward(-1).
 - GC: GC content.
 - Annotation: the annotation of the proteins.
+- cloest_gene: the closest reference gene the annotation was transferred from (the column name is spelled this way by PhaBOX).
 
 Please note that there are two kinds of hypothetical protein:
 

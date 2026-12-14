@@ -6,9 +6,7 @@
     <xrefs>
         <xref type="bio.tools">phabox</xref>
     </xrefs>
-    <requirements>
-        <requirement type="package" version="@TOOL_VERSION@">phabox</requirement>
-    </requirements>
+    <expand macro="requirements"/>
     <command detect_errors="exit_code"><![CDATA[
         phabox2 --task phagcn
             @GENERAL@
@@ -51,6 +49,6 @@ Conduct taxonomic classification for phage contigs.
 
     ]]></help>
     <expand macro="citations">
-        <citation type="doi">bioinformatics/btab293</citation>
+        <citation type="doi">10.1093/bioinformatics/btab293</citation>
     </expand>
 </tool>

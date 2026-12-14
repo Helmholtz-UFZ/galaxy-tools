@@ -1,23 +1,26 @@
-<tool id="recap_prok_module4_antismash_analysis" name="RECAP-PROK antiSMASH Result Analysis" version="0.1.0" profile="25.1">
-    <description>summarize antiSMASH BGC classes from regions.js</description>
+<tool id="recap_prok_module4_antismash_analysis" name="RECAP-PROK antiSMASH Result Analysis" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="25.1">
+    <description>summarize BGC classes from antiSMASH JSON results</description>
     <macros>
         <import>macros_module4.xml</import>
+        <token name="@TOOL_VERSION@">0.2.0</token>
+        <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <expand macro="module4_requirements"/>
     <required_files>
         <include path="module4_antismash_analysis.py"/>
     </required_files>
+    <version_command>python '$__tool_directory__/module4_antismash_analysis.py' --version</version_command>
     <command detect_errors="exit_code"><![CDATA[
 python '$__tool_directory__/module4_antismash_analysis.py'
-  --regions-js '$regions_js'
+  --antismash-json '$antismash_json'
   --label '$dataset_label'
   --out '$summary'
   --out-pdf '$figure'
     ]]></command>
     <inputs>
-        <param name="regions_js" type="data" format="txt" label="antiSMASH regions.js from HTML report files"/>
+        <param name="antismash_json" type="data" format="json" label="antiSMASH JSON results"/>
         <param name="dataset_label" type="text" value="Re-annotated" label="Dataset label">
-            <validator type="regex" message="Dataset label must contain at least one non-whitespace character.">.*\S.*</validator>
+            <validator type="regex" message="Dataset label may contain letters, digits, spaces and . _ : + - and must start with a letter or digit.">^[A-Za-z0-9][A-Za-z0-9 ._:+-]*\Z</validator>
         </param>
     </inputs>
     <outputs>
@@ -26,28 +29,55 @@ python '$__tool_directory__/module4_antismash_analysis.py'
     </outputs>
     <tests>
         <test>
-            <param name="regions_js" value="regions.js"/>
+            <param name="antismash_json" value="antismash.json"/>
             <param name="dataset_label" value="Re-annotated"/>
             <output name="summary">
                 <assert_contents>
-                    <has_text text="Canonical_Class"/>
-                    <has_text text="BGC_count"/>
-                    <has_text text="NRPS"/>
-                    <has_text text="Other"/>
-                    <has_text text="PKS"/>
+                    <has_n_lines n="4"/>
+                    <has_line line="Dataset&#9;Canonical_Class&#9;BGC_count"/>
+                    <has_line line="Re-annotated&#9;NRPS&#9;1"/>
+                    <has_line line="Re-annotated&#9;Other&#9;1"/>
+                    <has_line line="Re-annotated&#9;PKS&#9;1"/>
                 </assert_contents>
             </output>
             <output name="figure">
                 <assert_contents>
-                    <has_size value="10000" delta="10000"/>
+                    <has_size min="1000"/>
                 </assert_contents>
             </output>
         </test>
+        
     </tests>
     <help><![CDATA[
-Summarizes biosynthetic gene-cluster classes from the ``regions.js`` file
-contained in the downloadable HTML report files produced by the Galaxy
-antiSMASH tool. This wrapper does not run antiSMASH itself.
-]]></help>
+**What it does**
+
+This tool summarizes biosynthetic gene-cluster (BGC) classes from native
+antiSMASH JSON results containing the ``records`` and ``areas`` structures.
+
+It extracts predicted BGC regions and their associated product types and
+groups them into canonical classes: NRPS, PKS, RiPP, Terpene, Phosphonate,
+Auto-inducer, Deazapurine, and Other.
+
+**Inputs**
+
+- Native antiSMASH JSON output containing predicted BGC areas.
+- A user-defined dataset label used to identify the dataset in the summary table.
+
+**Outputs**
+
+- A tabular summary containing the dataset label, canonical BGC class,
+  and corresponding count.
+- A PDF horizontal bar chart showing the distribution of BGC classes.
+
+**Interpretation**
+
+Each product annotation contributes one count to its corresponding canonical
+class. Regions associated with multiple product types may therefore contribute
+multiple counts. The total count does not necessarily represent the number
+of unique BGC regions.
+
+Product types that do not match the predefined canonical classes are
+assigned to Other.
+    ]]></help>
     <expand macro="module4_citations"/>
 </tool>

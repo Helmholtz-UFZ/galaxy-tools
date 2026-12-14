@@ -23,16 +23,18 @@
     #set $gz2 = str($input_type.input['reverse'].ext).endswith('.gz')
 #end if
 #set $sample_id = re.sub(r'[^\w.-]', '_', re.sub(r'\.(fastq|fq)(\.gz)?$', '', $raw))
+## the sample ID becomes a file name prefix of the outputs, so the FASTQ extension
+## is removed for readability and everything else is replaced by an underscore
 ## keep the compression suffix: HVRLocator decides from it how to read the file
 #set $f1 = 'query_1.fastq.gz' if $gz1 else 'query_1.fastq'
 #set $f2 = 'query_2.fastq.gz' if $gz2 else 'query_2.fastq'
 #if $input_type.type == "single"
-    ln -s '$input_type.input' $f1 &&
-    hvrlocator fastq --fastq1 $f1 ${'' if $predict_primers else '--no-model'} --sample-id '$sample_id' --output-dir hvrlocator_out --report-dir fastp_report --threshold $threshold --min-reads $min_reads --threads \${GALAXY_SLOTS:-1} &&
+    ln -s '$input_type.input' '$f1' &&
+    hvrlocator fastq --fastq1 '$f1' ${'' if $predict_primers else '--no-model'} --sample-id '$sample_id' --output-dir hvrlocator_out --report-dir fastp_report --threshold '$threshold' --min-reads '$min_reads' --threads "\${GALAXY_SLOTS:-1}" &&
 #else
-    ln -s '$input_type.input['forward']' $f1 &&
-    ln -s '$input_type.input['reverse']' $f2 &&
-    hvrlocator fastq --fastq1 $f1 --fastq2 $f2 ${'' if $predict_primers else '--no-model'} --sample-id '$sample_id' --output-dir hvrlocator_out --report-dir fastp_report --threshold $threshold --min-reads $min_reads --threads \${GALAXY_SLOTS:-1} &&
+    ln -s '$input_type.input['forward']' '$f1' &&
+    ln -s '$input_type.input['reverse']' '$f2' &&
+    hvrlocator fastq --fastq1 '$f1' --fastq2 '$f2' ${'' if $predict_primers else '--no-model'} --sample-id '$sample_id' --output-dir hvrlocator_out --report-dir fastp_report --threshold '$threshold' --min-reads '$min_reads' --threads "\${GALAXY_SLOTS:-1}" &&
 #end if
 mv 'hvrlocator_out/${sample_id}_hvrlocator_output.txt' '$output' &&
 mv 'fastp_report/${sample_id}_fastp.html' '$report'

@@ -10,8 +10,11 @@
     <expand macro="requirements"/>
     <expand macro="version_command"/>
     <command detect_errors="exit_code"><![CDATA[
-#import os, re
-#set $sample_id = re.sub(r'[^\w.-]', '_', os.path.splitext(str($input.element_identifier or 'query'))[0])
+#import re
+## HVRLocator takes the sample ID of the result table from the name of the FASTA
+## file that it is given, so the queries are stored under the element identifier
+## (only characters that are unsafe in a file name are replaced)
+#set $sample_id = re.sub(r'[^\w.-]', '_', str($input.element_identifier or 'query'))
 #if $alignment_mode == "align"
     ## the E. coli 16S rRNA reference (GenBank J01859.1) is installed by the
     ## hvrlocator package into the share directory of the same environment that
@@ -21,14 +24,13 @@
     if ! command -v hvrlocator > /dev/null; then echo 'ERROR: the hvrlocator package is not available in the job environment' >&2; exit 1; fi &&
     reference=\$(dirname "\$(command -v hvrlocator)")/../share/hvrlocator/ecoli.fa &&
     if [ ! -s "\$reference" ]; then echo "ERROR: the E. coli 16S rRNA reference of the hvrlocator package was not found: \$reference" >&2; exit 1; fi &&
-    ln -s '$input' query.fa &&
     ## --keeplength keeps the reference length and hence the coordinate system
     ## that the hypervariable region boundaries (ecoli.tsv) refer to
-    mafft --thread \${GALAXY_SLOTS:-1} --6merpair --nuc --keeplength --addfragments query.fa "\$reference" > '${sample_id}.fa' &&
+    mafft --thread "\${GALAXY_SLOTS:-1}" --6merpair --nuc --keeplength --addfragments '$input' "\$reference" > '$sample_id' &&
 #else
-    ln -s '$input' '${sample_id}.fa' &&
+    ln -s '$input' '$sample_id' &&
 #end if
-hvrlocator fasta --fasta-file '${sample_id}.fa' --output-dir hvrlocator_out --threshold $threshold &&
+hvrlocator fasta --fasta-file '$sample_id' --output-dir hvrlocator_out --threshold '$threshold' &&
 ## HVRLocator reports a fatal problem as an 'Error' line in its result file and
 ## still exits with status 0, so the wrapper turns that into a failed job
 if grep -q '^Error' hvrlocator_out/hvrlocator_output.txt; then cat hvrlocator_out/hvrlocator_output.txt >&2; exit 1; fi &&
@@ -36,7 +38,7 @@ mv hvrlocator_out/hvrlocator_output.txt '$output'
 ]]></command>
     <inputs>
         <param name="input" type="data" format="fasta" label="Amplicon sequencing variants (ASVs)"
-            help="16S rRNA amplicon sequences in FASTA format. All sequences of one dataset are treated as one sample; the dataset name is used as sample ID in the result table."/>
+            help="16S rRNA amplicon sequences in FASTA format. All sequences of one dataset are treated as one sample; the dataset name is used as sample ID in the result table. Raw reads (FASTQ) should be analysed with the HVRLocator FASTQ tool, which also supports compressed input."/>
         <!-- for the fasta subcommand the reference is only checked to exist and is
              otherwise ignored, because the positions are read from the alignment
              columns, hence the aligned mode needs no further parameters -->
@@ -85,7 +87,9 @@ and the *a posteriori* classification of published ASVs by the region they cover
 **Inputs**
 
 - *ASVs*: 16S rRNA amplicon sequences in FASTA format, all sequences of one dataset are
-  treated as one sample.
+  treated as one sample. The dataset name becomes the sample ID of the result table.
+  Raw reads in FASTQ format (also compressed) are the input of the *HVRLocator FASTQ*
+  tool of this suite, not of this tool.
 - *Input sequences*: either unaligned ASVs, which are added to the reference with
   ``mafft --6merpair --nuc --keeplength --addfragments`` (the reference length and
   coordinate system are preserved), or an alignment that already contains the reference.

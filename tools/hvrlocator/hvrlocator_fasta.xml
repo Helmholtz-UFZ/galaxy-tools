@@ -14,9 +14,13 @@
 #set $sample_id = re.sub(r'[^\w.-]', '_', os.path.splitext(str($input.element_identifier or 'query'))[0])
 #if $alignment_mode == "align"
     ## the E. coli 16S rRNA reference (GenBank J01859.1) is installed by the
-    ## hvrlocator conda package; only the standard library is imported here so that
-    ## this does not depend on the numerical stack of the environment
-    reference=\$(python -c 'import os, sys; p = os.path.join(sys.prefix, "share", "hvrlocator", "ecoli.fa"); print(p) if os.path.isfile(p) else sys.exit("ERROR: E. coli 16S rRNA reference not found in the hvrlocator package: " + p)') &&
+    ## hvrlocator package into the share directory of the same environment that
+    ## provides the hvrlocator executable, i.e. the environment that Galaxy
+    ## resolved the requirements to. The 'python' that happens to be first in
+    ## PATH need not belong to that environment.
+    if ! command -v hvrlocator > /dev/null; then echo 'ERROR: the hvrlocator package is not available in the job environment' >&2; exit 1; fi &&
+    reference=\$(dirname "\$(command -v hvrlocator)")/../share/hvrlocator/ecoli.fa &&
+    if [ ! -s "\$reference" ]; then echo "ERROR: the E. coli 16S rRNA reference of the hvrlocator package was not found: \$reference" >&2; exit 1; fi &&
     ln -s '$input' query.fa &&
     ## --keeplength keeps the reference length and hence the coordinate system
     ## that the hypervariable region boundaries (ecoli.tsv) refer to

@@ -15,6 +15,19 @@
 ## file that it is given, so the queries are stored under the element identifier
 ## (only characters that are unsafe in a file name are replaced)
 #set $sample_id = re.sub(r'[^\w.-]', '_', str($input.element_identifier or 'query'))
+#if str($input.ext).endswith('.gz')
+    ## HVRLocator parses the FASTA with Bio.SeqIO and MAFFT does not decompress
+    ## gzipped input either, so a compressed dataset is unpacked first, using only
+    ## the standard library of the python of the job environment. The compression
+    ## suffix is dropped from the sample ID, which HVRLocator takes from the file
+    ## name, so that it does not depend on how the dataset was delivered.
+    #set $sample_id = re.sub(r'\.gz$', '', $sample_id)
+    mkdir -p queries &&
+    python -c 'import gzip, shutil, sys; shutil.copyfileobj(gzip.open(sys.argv[1], "rb"), sys.stdout.buffer)' '$input' > queries/query.fa &&
+    #set $queries = 'queries/query.fa'
+#else
+    #set $queries = str($input)
+#end if
 #if $alignment_mode == "align"
     ## the E. coli 16S rRNA reference (GenBank J01859.1) is installed by the
     ## hvrlocator package into the share directory of the same environment that
@@ -26,9 +39,9 @@
     if [ ! -s "\$reference" ]; then echo "ERROR: the E. coli 16S rRNA reference of the hvrlocator package was not found: \$reference" >&2; exit 1; fi &&
     ## --keeplength keeps the reference length and hence the coordinate system
     ## that the hypervariable region boundaries (ecoli.tsv) refer to
-    mafft --thread "\${GALAXY_SLOTS:-1}" --6merpair --nuc --keeplength --addfragments '$input' "\$reference" > '$sample_id' &&
+    mafft --thread "\${GALAXY_SLOTS:-1}" --6merpair --nuc --keeplength --addfragments '$queries' "\$reference" > '$sample_id' &&
 #else
-    ln -s '$input' '$sample_id' &&
+    ln -s '$queries' '$sample_id' &&
 #end if
 hvrlocator fasta --fasta-file '$sample_id' --output-dir hvrlocator_out --threshold '$threshold' &&
 ## HVRLocator reports a fatal problem as an 'Error' line in its result file and
@@ -37,8 +50,8 @@ if grep -q '^Error' hvrlocator_out/hvrlocator_output.txt; then cat hvrlocator_ou
 mv hvrlocator_out/hvrlocator_output.txt '$output'
 ]]></command>
     <inputs>
-        <param name="input" type="data" format="fasta" label="Amplicon sequencing variants (ASVs)"
-            help="16S rRNA amplicon sequences in FASTA format. All sequences of one dataset are treated as one sample; the dataset name is used as sample ID in the result table. Raw reads (FASTQ) should be analysed with the HVRLocator FASTQ tool, which also supports compressed input."/>
+        <param name="input" type="data" format="fasta,fasta.gz" label="Amplicon sequencing variants (ASVs)"
+            help="16S rRNA amplicon sequences in FASTA format, optionally compressed. All sequences of one dataset are treated as one sample; the dataset name is used as sample ID in the result table. Raw reads (FASTQ) should be analysed with the HVRLocator FASTQ tool, which also supports compressed input."/>
         <!-- for the fasta subcommand the reference is only checked to exist and is
              otherwise ignored, because the positions are read from the alignment
              columns, hence the aligned mode needs no further parameters -->
@@ -55,6 +68,13 @@ mv hvrlocator_out/hvrlocator_output.txt '$output'
     <tests>
         <test expect_num_outputs="1">
             <param name="input" value="asv_query.fa" ftype="fasta"/>
+            <param name="alignment_mode" value="align"/>
+            <param name="threshold" value="0.6"/>
+            <output name="output" file="asv_query_result.tsv" compare="diff"/>
+        </test>
+        <!-- the same sequences as the first test, but delivered compressed -->
+        <test expect_num_outputs="1">
+            <param name="input" value="asv_query.fa.gz" ftype="fasta.gz"/>
             <param name="alignment_mode" value="align"/>
             <param name="threshold" value="0.6"/>
             <output name="output" file="asv_query_result.tsv" compare="diff"/>
@@ -88,8 +108,9 @@ and the *a posteriori* classification of published ASVs by the region they cover
 
 - *ASVs*: 16S rRNA amplicon sequences in FASTA format, all sequences of one dataset are
   treated as one sample. The dataset name becomes the sample ID of the result table.
-  Raw reads in FASTQ format (also compressed) are the input of the *HVRLocator FASTQ*
-  tool of this suite, not of this tool.
+  Compressed (``.gz``) datasets are decompressed before they are used. Raw reads in
+  FASTQ format (also compressed) are the input of the *HVRLocator FASTQ* tool of this
+  suite, not of this tool.
 - *Input sequences*: either unaligned ASVs, which are added to the reference with
   ``mafft --6merpair --nuc --keeplength --addfragments`` (the reference length and
   coordinate system are preserved), or an alignment that already contains the reference.

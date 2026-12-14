@@ -49,6 +49,10 @@ Toxicity prediction and dose response curves
 Tools for data conversion and data wrangling
 - [**Excel to Tabular**](https://usegalaxy.eu/root?tool_id=toolshed.g2.bx.psu.edu/repos/ufz/xlsx2tsv/xlsx2tsv/0.2.0+galaxy0) with pandas
 
+### Metagenomics
+Tools to characterise 16S rRNA amplicon data
+- [**HVRLocator**](https://toolshed.g2.bx.psu.edu/view/ufz/hvrlocator) with HVRLocator, predicts the hypervariable regions spanned by 16S ASVs and amplicon reads
+
 ### Geo Science
 Tools to prepare geometric models and meshes for simulations with [OpenGeoSys](https://www.opengeosys.org/)
 

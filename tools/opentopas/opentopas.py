@@ -16,6 +16,22 @@ from pathlib import Path, PurePosixPath
 
 INCLUDE_RE = re.compile(r'\s*includeFile\s*=\s*"?([^"\s#]+)', re.IGNORECASE)
 INPUT_FILE_RE = re.compile(r'InputFile\s*=\s*"([^"]+)"')
+HISTORY_RE = re.compile(
+    r"^\s*[a-z]{1,2}\s*:\s*(So/[A-Za-z0-9_]+/NumberOfHistoriesIn(?:Run|RandomJob))\s*=",
+    re.MULTILINE,
+)
+
+
+def read_text(path: Path) -> str:
+    try:
+        if path.stat().st_size > 10 * 1024 * 1024:
+            return ""
+        data = path.read_bytes()
+    except OSError:
+        return ""
+    if b"\0" in data[:1024]:
+        return ""
+    return data.decode("utf-8", errors="replace")
 
 
 def read_staging(path: Path) -> dict[str, tuple[str, Path]]:
@@ -106,6 +122,7 @@ def main() -> int:
     parser.add_argument("--outputs", required=True, type=Path)
     parser.add_argument("--dose", required=True, type=Path)
     parser.add_argument("--log", required=True, type=Path)
+    parser.add_argument("--particles", type=int)
     args = parser.parse_args()
 
     files = read_staging(args.staging)
@@ -129,7 +146,30 @@ def main() -> int:
         os.symlink(geometry_path.resolve(), target)
         staged.add(alias)
 
-    shutil.copyfile(args.wrapper, work / args.wrapper.name)
+    threads = os.environ.get("GALAXY_SLOTS", "").strip()
+    if not threads.isdigit() or int(threads) < 1:
+        threads = "1"
+    overrides = [f"i:Ts/NumberOfThreads = {threads}"]
+    if args.particles:
+        names: list[str] = []
+        texts = [config_name, geometry_name, *aliases]
+        for name in texts:
+            for match in HISTORY_RE.finditer(read_text(work / name)):
+                if match.group(1) not in names:
+                    names.append(match.group(1))
+        if not names:
+            raise SystemExit(
+                "a particle count was given but the deck has no So/*/NumberOfHistoriesInRun"
+            )
+        overrides += [f"i:{name} = {args.particles}" for name in names]
+        print(f"particles: {args.particles} -> {', '.join(names)}", file=sys.stderr)
+    print(f"Ts/NumberOfThreads = {threads} (GALAXY_SLOTS)", file=sys.stderr)
+    wrapper_text = args.wrapper.read_text(encoding="utf-8")
+    if not wrapper_text.endswith("\n"):
+        wrapper_text += "\n"
+    (work / args.wrapper.name).write_text(
+        wrapper_text + "\n".join(overrides) + "\n", encoding="utf-8"
+    )
     with open(args.log, "w", encoding="utf-8") as log:
         result = subprocess.run(
             ["topas", args.wrapper.name],

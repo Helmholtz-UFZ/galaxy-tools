@@ -7,13 +7,18 @@ One Galaxy tool for OpenTOPAS 4.3 / Geant4 11.4.2:
 
 * **Config file** and **Geometry file**, both under any name.
 * **Random seed** (default 1), passed to `Ts/Seed`.
+* **Number of particles** (optional), overriding every
+  `So/.../NumberOfHistoriesInRun` (and `NumberOfHistoriesInRandomJob`) found in
+  the deck; left empty, the config's own value is used.
 
-Compute parameters are not user inputs: the generated wrapper pins
-`Ts/NumberOfThreads = 1` so the job owns thread allocation (Galaxy can tie it
-to requested resources later, for example from the particle count).
+The thread count is not a user input: the wrapper writes `Ts/NumberOfThreads`
+from the job's `GALAXY_SLOTS` (falling back to 1), so Galaxy owns compute
+allocation. Output parameters (`Sc/*/OutputFile`, `OutputType`, ...) are left
+to the config.
 
-`<configfile>` writes `galaxy_run.txt` (`includeFile = <config>` plus the thread
-pin and the seed). The uploads are symlinked into the run directory under their own names;
+`<configfile>` writes `galaxy_run.txt` (`includeFile = <config>` and the seed);
+the script appends the thread and particle overrides. The uploads are symlinked
+into the run directory under their own names;
 when the config names a geometry file that was not uploaded
 (`includeFile = geometry.txt`, or an STL `TsCAD` `InputFile` stem), the geometry
 upload takes that name. Geant4 data comes from `TOPAS_G4_DATA_DIR` or

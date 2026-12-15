@@ -1,4 +1,4 @@
-<tool id="opentopas" name="OpenTOPAS" version="0.3.0" profile="23.0">
+<tool id="opentopas" name="OpenTOPAS" version="0.4.0" profile="23.0">
     <description>run a config and a geometry file</description>
 
     <requirements>
@@ -12,6 +12,9 @@ python3 '$__tool_directory__/opentopas.py'
     --outputs 'outputs'
     --dose '$scorer_csv'
     --log '$topas_log'
+#if $particles
+    --particles '$particles'
+#end if
     ]]></command>
 
     <configfiles>
@@ -21,7 +24,6 @@ geometry	$geometry.element_identifier	$geometry
 ]]></configfile>
         <configfile name="wrapper" filename="galaxy_run.txt"><![CDATA[
 includeFile = $config.element_identifier
-i:Ts/NumberOfThreads = 1
 i:Ts/Seed = $seed
 ]]></configfile>
     </configfiles>
@@ -33,6 +35,9 @@ i:Ts/Seed = $seed
                help="Geometry include file, STL, or other geometry input, any name. If the config names a geometry file that was not uploaded, this file takes that name."/>
         <param name="seed" type="integer" value="1" min="0" label="Random seed"
                help="Stochastic seed for the run."/>
+        <param name="particles" type="integer" optional="true" min="1"
+               label="Number of particles"
+               help="Optional. Overrides every So/.../NumberOfHistoriesInRun (and NumberOfHistoriesInRandomJob) in the config."/>
     </inputs>
 
     <outputs>
@@ -47,6 +52,7 @@ i:Ts/Seed = $seed
         <test expect_num_outputs="3">
             <param name="config" value="proton_config.txt" ftype="txt"/>
             <param name="geometry" value="water_box.txt" ftype="txt"/>
+            <param name="particles" value="100"/>
             <output name="scorer_csv" ftype="csv">
                 <assert_contents>
                     <has_text text="x_bin,y_bin,z_bin,dose_to_medium_gy_sum"/>

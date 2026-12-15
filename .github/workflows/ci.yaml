@@ -262,10 +262,11 @@ jobs:
     - name: OpenTOPAS job config
       id: opentopas_job_config
       run: |
-        echo "options=" >> "$GITHUB_OUTPUT"
+        options=""
         if grep -q opentopas tool_list_chunk.txt; then
-          echo "options=--job_config_file $PWD/.github/opentopas-job-conf.yml" >> "$GITHUB_OUTPUT"
+          options="--job_config_file $PWD/.github/opentopas-job-conf.yml"
         fi
+        echo "options=$options" >> "$GITHUB_OUTPUT"
 
     - name: Planemo test
       uses: galaxyproject/planemo-ci-action@v1

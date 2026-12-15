@@ -1,0 +1,17 @@
+# OpenTOPAS test config: compact EM physics, 169.23 MeV protons, 20-bin depth
+# dose in a water phantom. It includes a geometry file named geometry.txt,
+# which the tool fills with the uploaded geometry file whatever its name.
+
+includeFile = geometry.txt
+
+sv:Ph/Default/Modules = 1 "g4em-standard_opt0"
+
+i:So/Demo/NumberOfHistoriesInRun = 200
+i:Ts/ShowHistoryCountAtInterval  = 1000
+i:Ts/NumberOfThreads             = 1
+
+s:Sc/DoseAtPhantom/Quantity                  = "DoseToMedium"
+s:Sc/DoseAtPhantom/Component                 = "Phantom"
+s:Sc/DoseAtPhantom/IfOutputFileAlreadyExists = "Overwrite"
+b:Sc/DoseAtPhantom/OutputToConsole           = "FALSE"
+s:Sc/DoseAtPhantom/OutputFile                = "DepthDose"

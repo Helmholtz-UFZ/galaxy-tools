@@ -66,18 +66,12 @@ Tools to prepare geometric models and meshes for simulations with [OpenGeoSys](h
 
 Tools for OpenTOPAS radiation transport simulations.
 
-- [**OpenTOPAS bundle build**](https://github.com/Helmholtz-UFZ/galaxy-tools/blob/main/tools/opentopas/opentopas_bundle_build.xml) with OpenTOPAS
-- [**OpenTOPAS setup validate**](https://github.com/Helmholtz-UFZ/galaxy-tools/blob/main/tools/opentopas/opentopas_setup_validate.xml) with OpenTOPAS
-- [**OpenTOPAS run**](https://github.com/Helmholtz-UFZ/galaxy-tools/blob/main/tools/opentopas/opentopas_run.xml) with OpenTOPAS
-- [**OpenTOPAS results**](https://github.com/Helmholtz-UFZ/galaxy-tools/blob/main/tools/opentopas/opentopas_results.xml) with OpenTOPAS
-- [**OpenTOPAS report**](https://github.com/Helmholtz-UFZ/galaxy-tools/blob/main/tools/opentopas/opentopas_report.xml) with OpenTOPAS
-- [**OpenTOPAS end-to-end workflow**](https://github.com/Helmholtz-UFZ/galaxy-tools/blob/main/tools/opentopas/workflows/opentopas_end_to_end.ga)
-- [**OpenTOPAS builder end-to-end workflow**](https://github.com/Helmholtz-UFZ/galaxy-tools/blob/main/tools/opentopas/workflows/opentopas_builder_end_to_end.ga)
+- [**OpenTOPAS**](https://github.com/Helmholtz-UFZ/galaxy-tools/blob/main/tools/opentopas/opentopas.xml) with OpenTOPAS: run a config and a geometry file, return every output plus the scorer CSV and log
 
-These wrappers target OpenTOPAS 4.3 / Geant4 11.4.2. OpenTOPAS is a separate
-product from TOPASMC. STL geometry uses Galaxy's built-in `stl` datatype; the
-builder also accepts `binary`, `data` and `txt` as fallbacks. This is a local
-integration; usegalaxy.eu links will be added after ToolShed publication.
+This tool targets OpenTOPAS 4.3 / Geant4 11.4.2. OpenTOPAS is a separate
+product from TOPASMC. STL geometry uses Galaxy's built-in `stl` datatype. This
+is a local integration; usegalaxy.eu links will be added after ToolShed
+publication.
 
 ### Related Matherial
 #### OMERO

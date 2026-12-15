@@ -1,4 +1,4 @@
-<tool id="opentopas" name="OpenTOPAS" version="0.2.0" profile="23.0">
+<tool id="opentopas" name="OpenTOPAS" version="0.3.0" profile="23.0">
     <description>run a config and a geometry file</description>
 
     <requirements>
@@ -21,8 +21,8 @@ geometry	$geometry.element_identifier	$geometry
 ]]></configfile>
         <configfile name="wrapper" filename="galaxy_run.txt"><![CDATA[
 includeFile = $config.element_identifier
-i:Ts/NumberOfThreads = $threads
-i:Ts/Seed = $seed
+i:Ts/NumberOfThreads = 1
+i:Ts/Seed = 1
 ]]></configfile>
     </configfiles>
 
@@ -31,8 +31,6 @@ i:Ts/Seed = $seed
                help="Main OpenTOPAS parameter file, any name."/>
         <param name="geometry" type="data" format="txt,stl,dcm,data" label="Geometry file"
                help="Geometry include file, STL, or other geometry input, any name. If the config names a geometry file that was not uploaded, this file takes that name."/>
-        <param name="threads" type="integer" value="1" min="1" max="1024" label="Threads"/>
-        <param name="seed" type="integer" value="1" min="0" label="Random seed"/>
     </inputs>
 
     <outputs>

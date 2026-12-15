@@ -22,7 +22,7 @@ geometry	$geometry.element_identifier	$geometry
         <configfile name="wrapper" filename="galaxy_run.txt"><![CDATA[
 includeFile = $config.element_identifier
 i:Ts/NumberOfThreads = 1
-i:Ts/Seed = 1
+i:Ts/Seed = $seed
 ]]></configfile>
     </configfiles>
 
@@ -31,6 +31,8 @@ i:Ts/Seed = 1
                help="Main OpenTOPAS parameter file, any name."/>
         <param name="geometry" type="data" format="txt,stl,dcm,data" label="Geometry file"
                help="Geometry include file, STL, or other geometry input, any name. If the config names a geometry file that was not uploaded, this file takes that name."/>
+        <param name="seed" type="integer" value="1" min="0" label="Random seed"
+               help="Stochastic seed for the run."/>
     </inputs>
 
     <outputs>

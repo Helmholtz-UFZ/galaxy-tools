@@ -6,11 +6,9 @@ runners:
     # workers: 4
 
 
-handling:
-  assign:
-    - db-skip-locked
-
-
+# Planemo runs Galaxy in all-in-one mode: leave out a `handling:` section so
+# the web process also acts as job handler. An explicit assignment config
+# makes Galaxy expect a separate handler process, which planemo does not start.
 execution:
   default: local
   environments:

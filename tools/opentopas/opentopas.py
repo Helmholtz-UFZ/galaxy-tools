@@ -49,6 +49,17 @@ def read_staging(path: Path) -> dict[str, tuple[str, Path]]:
     return files
 
 
+def ensure_g4data() -> None:
+    """Use a local test-data/G4Data copy when the configured directory is empty."""
+    configured = Path(os.environ.get("TOPAS_G4_DATA_DIR") or "/Applications/G4Data")
+    if configured.is_dir() and any(configured.iterdir()):
+        return
+    local = Path(__file__).resolve().parent / "test-data" / "G4Data"
+    if local.is_dir() and any(local.iterdir()):
+        os.environ["TOPAS_G4_DATA_DIR"] = str(local)
+        print(f"Geant4 data: {local}", file=sys.stderr)
+
+
 def geometry_aliases(config_text: str, staged: set[str], geometry_name: str) -> list[str]:
     """Names the config references that only the geometry upload can fill."""
     missing = [
@@ -170,6 +181,7 @@ def main() -> int:
     (work / args.wrapper.name).write_text(
         wrapper_text + "\n".join(overrides) + "\n", encoding="utf-8"
     )
+    ensure_g4data()
     with open(args.log, "w", encoding="utf-8") as log:
         result = subprocess.run(
             ["topas", args.wrapper.name],

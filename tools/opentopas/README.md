@@ -16,6 +16,10 @@ from the job's `GALAXY_SLOTS` (falling back to 1), so Galaxy owns compute
 allocation. Output parameters (`Sc/*/OutputFile`, `OutputType`, ...) are left
 to the config.
 
+Geant4 data comes from `TOPAS_G4_DATA_DIR` (or `/Applications/G4Data`); if that
+directory is missing or empty, the tool falls back to `test-data/G4Data` beside
+the script (`test-data.sh` downloads the compact set for CI).
+
 `<configfile>` writes `galaxy_run.txt` (`includeFile = <config>` and the seed);
 the script appends the thread and particle overrides. The uploads are symlinked
 into the run directory under their own names;

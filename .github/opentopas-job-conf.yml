@@ -1,0 +1,27 @@
+
+runners:
+  local:
+    load: galaxy.jobs.runners.local:LocalJobRunner
+    # modify the number of threads working on local jobs here
+    # workers: 4
+
+
+handling:
+  assign:
+    - db-skip-locked
+
+
+execution:
+  default: local
+  environments:
+    local:
+      runner: local
+      tmp_dir: true
+      docker_enabled: true
+      docker_cmd: docker
+      docker_volumes: $defaults
+      docker_run_extra_arguments: '--add-host=host.docker.internal:host-gateway --entrypoint /usr/bin/env'
+
+tools:
+  - class: local
+    environment: local

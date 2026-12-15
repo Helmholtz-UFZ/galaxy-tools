@@ -175,7 +175,7 @@ jobs:
         else
           echo "omero=false" >> $GITHUB_OUTPUT
         fi
-        if egrep -q "virsorter|phabox|genomad|dfast" tool_list_chunk.txt; then
+        if egrep -q "virsorter|phabox|genomad|dfast|opentopas" tool_list_chunk.txt; then
           echo "testdata=true" >> $GITHUB_OUTPUT
           echo "tool_list_chunk<<EOF" >> $GITHUB_OUTPUT
           cat tool_list_chunk.txt >> $GITHUB_OUTPUT
@@ -259,6 +259,14 @@ jobs:
               fi
           done < repository_list_chunk.txt
 
+    - name: OpenTOPAS job config
+      id: opentopas_job_config
+      run: |
+        echo "options=" >> "$GITHUB_OUTPUT"
+        if grep -q opentopas tool_list_chunk.txt; then
+          echo "options=--job_config_file $PWD/.github/opentopas-job-conf.yml" >> "$GITHUB_OUTPUT"
+        fi
+
     - name: Planemo test
       uses: galaxyproject/planemo-ci-action@v1
       id: test
@@ -267,7 +275,7 @@ jobs:
         repository-list: ${{ needs.setup.outputs.repository-list }}
         galaxy-fork: ${{ needs.setup.outputs.fork }}
         galaxy-branch: ${{ needs.setup.outputs.branch }}
-        additional-planemo-options: --docker_run_extra_arguments '--add-host=host.docker.internal:host-gateway'
+        additional-planemo-options: --docker_run_extra_arguments '--add-host=host.docker.internal:host-gateway' ${{ steps.opentopas_job_config.outputs.options }}
         chunk: ${{ matrix.chunk }}
         chunk-count: ${{ needs.setup.outputs.chunk-count }}
         galaxy-slots: ${{ steps.cpu-cores.outputs.count }}

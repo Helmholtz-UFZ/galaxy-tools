@@ -46,9 +46,9 @@ python '$__tool_directory__/download_g4data.py'
         </test>
     </tests>
     <help><![CDATA[
-Downloads the complete Geant4 11.4.2 dataset collection (16 archives from
-https://cern.ch/geant4-data/datasets/) required by OpenTOPAS 4.3/Geant4 11.4.2
-and registers the installed directory in the ``opentopas_g4data`` data table.
+Downloads the complete Geant4 11.4.2 dataset collection (16 archives hosted
+by CERN) required by OpenTOPAS 4.3/Geant4 11.4.2 and registers the installed
+directory in the ``opentopas_g4data`` data table.
 
 Run this data manager from the Galaxy admin interface after installing or
 updating OpenTOPAS. The OpenTOPAS tool reads the installed data through the

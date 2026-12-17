@@ -1,0 +1,68 @@
+<tool id="recap_prok_module3_prepare_module4_inputs" name="RECAP-PROK Module 4 Input Preparation" version="0.1.0" profile="23.0">
+<description>Export mapped reference and target protein datasets</description>
+<requirements><requirement type="package" version="3.12">python</requirement></requirements>
+<command detect_errors="exit_code"><![CDATA[
+python '$__tool_directory__/module3_prepare_module4_inputs.py' --outdir prepared --replicon-type '$replicon_type'
+ --ref-cds '$ref_cds'
+ --ref-gb '$ref_gb'
+ --ref-faa '$ref_faa'
+ --target-faa '$target_faa'
+#if str($ids.mode) == 'final'
+ --final-ids '$ids.final_ids'
+#else
+ --ref-ids '$ids.ref_ids' --ref-only-ids '$ids.ref_only_ids' --reann-only-ids '$ids.reann_only_ids'
+#end if
+ && cp 'prepared/ref_ids.txt' '$ref_ids'
+ && cp 'prepared/mapped_cds.fna' '$mapped_cds'
+ && cp 'prepared/mapped.gb' '$mapped_genbank'
+ && cp 'prepared/target.faa' '$target_proteins'
+ && cp 'prepared/mapped.faa' '$mapped_proteins'
+ && cp 'prepared/ref_only.faa' '$reference_only'
+ && cp 'prepared/reann_only.faa' '$target_only'
+ && cp 'prepared/locations.txt' '$locations'
+ && cp 'prepared/recovered_ref_only_ids.txt' '$recovered_ids'
+ && cp 'prepared/qc.tsv' '$qc'
+]]></command>
+<inputs>
+<param name="replicon_type" type="select" label="Replicon type"><option value="chromosome">Chromosome</option><option value="plasmid">Plasmid</option></param>
+<param name="ref_cds" type="data" format="fasta" label="Reference CDS nucleotide FASTA"/>
+<param name="ref_gb" type="data" format="genbank" label="Reference GenBank"/>
+<param name="ref_faa" type="data" format="fasta" label="Reference protein FASTA"/>
+<param name="target_faa" type="data" format="fasta" label="Target Prodigal protein FASTA"/>
+<conditional name="ids"><param name="mode" type="select" label="CDS identifier input"><option value="lists">Existing ID lists</option><option value="final">Module 3 final CDS IDs</option></param>
+<when value="lists"><param name="ref_ids" type="data" format="txt,tabular" label="All mapped reference IDs"/><param name="ref_only_ids" type="data" format="txt,tabular" label="Reference-only IDs"/><param name="reann_only_ids" type="data" format="txt,tabular" label="Target-only IDs"/></when>
+<when value="final"><param name="final_ids" type="data" format="tabular" label="Module 3 final CDS IDs"/></when></conditional>
+</inputs><outputs>
+<data name="ref_ids" format="txt" label="${tool.name} on ${on_string}: ref ids"/>
+<data name="mapped_cds" format="fasta" label="${tool.name} on ${on_string}: mapped cds"/>
+<data name="mapped_genbank" format="genbank" label="${tool.name} on ${on_string}: mapped genbank"/>
+<data name="target_proteins" format="fasta" label="${tool.name} on ${on_string}: target proteins"/>
+<data name="mapped_proteins" format="fasta" label="${tool.name} on ${on_string}: mapped proteins"/>
+<data name="reference_only" format="fasta" label="${tool.name} on ${on_string}: reference only"/>
+<data name="target_only" format="fasta" label="${tool.name} on ${on_string}: target only"/>
+<data name="locations" format="txt" label="${tool.name} on ${on_string}: locations"/>
+<data name="recovered_ids" format="txt" label="${tool.name} on ${on_string}: recovered ids"/>
+<data name="qc" format="tabular" label="${tool.name} on ${on_string}: qc"/>
+</outputs><tests>
+        <test>
+    <param name="replicon_type" value="chromosome" />
+    <param name="ids|mode" value="final" />
+    <param name="ids|final_ids" value="M3_3_bac_final_ids_fixture.tsv" />
+    <param name="ref_cds" value="M3_3_bac_reference_cds.fna" />
+    <param name="ref_gb" value="M3_3_bac_reference.gb" />
+    <param name="ref_faa" value="M3_3_bac_reference.faa" />
+    <param name="target_faa" value="M3_3_bac_target.faa" />
+    <output name="ref_ids" file="M3_3_bac_expected_ref_ids.txt" />
+    <output name="mapped_cds" file="M3_3_bac_expected_mapped_cds.fna" />
+    <output name="mapped_genbank" file="M3_3_bac_expected_mapped.gb" />
+    <output name="target_proteins" file="M3_3_bac_expected_target.faa" />
+    <output name="mapped_proteins" file="M3_3_bac_expected_mapped.faa" />
+    <output name="reference_only" file="M3_3_bac_expected_ref_only.faa" />
+    <output name="target_only" file="M3_3_bac_expected_reann_only.faa" />
+    <output name="locations" file="M3_3_bac_expected_locations.txt" />
+    <output name="recovered_ids" file="M3_3_bac_expected_recovered_ref_only_ids.txt" />
+    <output name="qc" file="M3_3_bac_expected_qc.tsv" />
+</test>
+    </tests><help><![CDATA[
+Use one separated reference GenBank and its corresponding CDS and protein FASTA, target Prodigal protein FASTA, and existing CDS identifier lists or the published Module 3 final CDS IDs table. The same export rules apply to chromosomes and plasmids. Empty only-protein sets are valid. The QC counts recovered reference-only identifiers; it does not change the original selection rules.
+]]></help><citations><citation type="bibtex"><![CDATA[@software{recap_prok, author={Ataa, Asaad}, title={RECAP-PROK}, url={https://github.com/AboJoan/RECAP-PROK}, year={2026}}]]></citation></citations></tool>

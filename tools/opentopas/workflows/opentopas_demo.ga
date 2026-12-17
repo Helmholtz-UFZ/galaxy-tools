@@ -1,6 +1,6 @@
 {
   "a_galaxy_workflow": "true",
-  "annotation": "Upload the OpenTOPAS config file and geometry file under any names and run the single OpenTOPAS tool.",
+  "annotation": "Upload the OpenTOPAS config file and include/geometry file under any names and run the single OpenTOPAS tool.",
   "comments": [],
   "creator": [
     {
@@ -11,7 +11,7 @@
   ],
   "format-version": "0.1",
   "license": "MIT",
-  "name": "OpenTOPAS upload demo (config + geometry)",
+  "name": "OpenTOPAS upload demo (config + include file)",
   "steps": {
     "0": {
       "annotation": "Main OpenTOPAS parameter file, any name.",
@@ -41,18 +41,18 @@
       "workflow_outputs": []
     },
     "1": {
-      "annotation": "Geometry include file or STL, any name.",
+      "annotation": "TOPAS include file (plain-text geometry/parameters), any name.",
       "content_id": null,
       "errors": null,
       "id": 1,
       "input_connections": {},
       "inputs": [
         {
-          "description": "Geometry include file or STL, any name.",
-          "name": "Geometry file"
+          "description": "TOPAS include file (plain-text geometry/parameters), any name.",
+          "name": "TOPAS include file"
         }
       ],
-      "label": "Geometry file",
+      "label": "TOPAS include file",
       "name": "Input dataset",
       "outputs": [],
       "position": {
@@ -60,7 +60,7 @@
         "top": 180
       },
       "tool_id": null,
-      "tool_state": "{\"optional\": false, \"format\": [\"txt\", \"stl\", \"dcm\", \"data\"], \"tag\": null}",
+      "tool_state": "{\"optional\": false, \"format\": [\"txt\"], \"tag\": null}",
       "tool_version": null,
       "type": "data_input",
       "uuid": "1f330a8d-3cd0-418f-a02f-10e10420b1ab",
@@ -73,11 +73,11 @@
       "errors": null,
       "id": 2,
       "input_connections": {
-        "config": {
+        "config_repeat_0|config": {
           "id": 0,
           "output_name": "output"
         },
-        "geometry": {
+        "data_repeat_0|data_cond|data": {
           "id": 1,
           "output_name": "output"
         }
@@ -105,7 +105,7 @@
       },
       "post_job_actions": {},
       "tool_id": "opentopas",
-      "tool_state": "{\"config\": {\"__class__\": \"ConnectedValue\"}, \"geometry\": {\"__class__\": \"ConnectedValue\"}, \"__page__\": null, \"__rerun_remap_job_id__\": null, \"seed\": \"1\", \"particles\": null}",
+      "tool_state": "{\"config_repeat\": [{\"__index__\": 0, \"config\": {\"__class__\": \"ConnectedValue\"}}], \"data_repeat\": [{\"__index__\": 0, \"data_cond\": {\"data_type\": \"topas_include\", \"__current_case__\": 0, \"data\": {\"__class__\": \"ConnectedValue\"}, \"name\": \"\"}}], \"__page__\": null, \"__rerun_remap_job_id__\": null, \"seed\": \"1\", \"particles\": null}",
       "tool_uuid": null,
       "tool_version": "0.4.0",
       "type": "tool",

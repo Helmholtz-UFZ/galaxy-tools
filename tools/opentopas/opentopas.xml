@@ -1,5 +1,5 @@
-<tool id="opentopas" name="OpenTOPAS" version="0.4.0" profile="23.0">
-    <description>run a config and a geometry file</description>
+<tool id="opentopas" name="OpenTOPAS" version="0.5.0" profile="23.0">
+    <description>run TOPAS configs with uploaded geometry and data files</description>
 
     <requirements>
         <container type="docker">opentopas/opentopas:v4.3.0-geant4-11.4.2</container>
@@ -19,20 +19,115 @@ python3 '$__tool_directory__/opentopas.py'
 
     <configfiles>
         <configfile name="staging" filename="staging.tsv"><![CDATA[
-config	$config.element_identifier	$config
-geometry	$geometry.element_identifier	$geometry
+#for $cfg in $config_repeat
+config	$cfg.config.element_identifier	$cfg.config
+#end for
+#for $unit in $data_repeat
+#set $cond = $unit.data_cond
+#if $cond.data_type in ("dicom_patient", "dicom_dosegrid", "phase_space", "restored_results")
+data_group	$cond.data_type	$cond.name
+#for $dataset in $cond.data
+data_file	$dataset.element_identifier	$dataset
+#end for
+#else
+data_group	$cond.data_type	$cond.name
+data_file	$cond.data.element_identifier	$cond.data
+#end if
+#end for
 ]]></configfile>
         <configfile name="wrapper" filename="galaxy_run.txt"><![CDATA[
-includeFile = $config.element_identifier
+#for $cfg in $config_repeat
+includeFile = $cfg.config.element_identifier
+#end for
 i:Ts/Seed = $seed
 ]]></configfile>
     </configfiles>
 
     <inputs>
-        <param name="config" type="data" format="txt" label="Config file"
-               help="Main OpenTOPAS parameter file, any name."/>
-        <param name="geometry" type="data" format="txt,stl,dcm,data" label="Geometry file"
-               help="Geometry include file, STL, or other geometry input, any name. If the config names a geometry file that was not uploaded, this file takes that name."/>
+        <repeat name="config_repeat" title="Config files" min="1" default="1">
+            <param name="config" type="data" format="txt" label="Config file"
+                   help="OpenTOPAS parameter file, any name. Each repeat is included at the top level of the generated wrapper."/>
+        </repeat>
+        <repeat name="data_repeat" title="Data files" min="0" default="1">
+            <conditional name="data_cond">
+                <param name="data_type" type="select" label="Data type">
+                    <option value="topas_include" selected="true">TOPAS include file</option>
+                    <option value="cad_geometry">CAD geometry (STL/PLY)</option>
+                    <option value="dicom_patient">DICOM patient</option>
+                    <option value="dicom_dosegrid">DICOM RT dose grid</option>
+                    <option value="image_cube">Raw voxel image cube</option>
+                    <option value="xcat_metadata">XCAT metadata</option>
+                    <option value="phase_space">Phase space (.header + .phsp)</option>
+                    <option value="aperture">Aperture milling data</option>
+                    <option value="compensator">Compensator milling data</option>
+                    <option value="restored_results">Restored scorer results</option>
+                    <option value="tle_table">TLE absorption coefficients</option>
+                    <option value="seed_file">Random seed state file</option>
+                </param>
+                <when value="topas_include">
+                    <param name="data" type="data" format="txt" label="Include file"/>
+                    <param name="name" type="text" value="" label="Name in config"
+                           help="File name expected by includeFile, if it differs from the uploaded name."/>
+                </when>
+                <when value="cad_geometry">
+                    <param name="data" type="data" format="stl,plyascii,plybinary" label="CAD geometry file"/>
+                    <param name="name" type="text" value="" label="Name in config"
+                           help="Basename expected by the TsCAD InputFile parameter (without extension)."/>
+                </when>
+                <when value="dicom_patient">
+                    <param name="data" type="data" multiple="true" format="dcm" label="DICOM slices"/>
+                    <param name="name" type="text" value="" label="Directory name in config"
+                           help="Directory name expected by DicomDirectory; leave empty to use the single DicomDirectory referenced by the config."/>
+                </when>
+                <when value="dicom_dosegrid">
+                    <param name="data" type="data" multiple="true" format="dcm" label="DICOM RT dose file(s)"/>
+                    <param name="name" type="text" value="" label="Directory name in config"
+                           help="Directory name expected by the config (for example the patient DicomDirectory); files are staged in that directory."/>
+                </when>
+                <when value="image_cube">
+                    <param name="data" type="data" format="data,binary" label="Raw voxel image cube file"/>
+                    <param name="name" type="text" value="" label="Name in config"
+                           help="File name expected by the ImageCube InputFile parameter (including extension)."/>
+                </when>
+                <when value="xcat_metadata">
+                    <param name="data" type="data" format="txt" label="XCAT metadata log file"/>
+                    <param name="name" type="text" value="" label="Name in config"
+                           help="File name expected by the MetaDataFile parameter."/>
+                </when>
+                <when value="phase_space">
+                    <param name="data" type="data" multiple="true" format="txt,data,binary"
+                           label="Phase space files (.header and .phsp)"/>
+                    <param name="name" type="text" value="" label="Base name in config"
+                           help="Base name expected by PhaseSpaceFileName; files are staged as Name.header and Name.phsp."/>
+                </when>
+                <when value="aperture">
+                    <param name="data" type="data" format="txt" label="Aperture milling data"/>
+                    <param name="name" type="text" value="" label="Name in config"
+                           help="File name expected by the aperture InputFile parameter (including extension)."/>
+                </when>
+                <when value="compensator">
+                    <param name="data" type="data" format="txt" label="Compensator milling data"/>
+                    <param name="name" type="text" value="" label="Name in config"
+                           help="File name expected by the compensator InputFile parameter (including extension)."/>
+                </when>
+                <when value="restored_results">
+                    <param name="data" type="data" multiple="true" format="csv,txt,data,binary"
+                           label="Restored scorer result file(s)"/>
+                    <param name="name" type="text" value="" label="Base name in config"
+                           help="Base name expected by the scorer InputFile parameter (without extension)."/>
+                </when>
+                <when value="tle_table">
+                    <param name="data" type="data" format="txt" label="TLE absorption coefficient table"/>
+                    <param name="name" type="text" value="" label="Name in config"
+                           help="File name expected by the TLE scorer InputFile parameter (including extension)."/>
+                </when>
+                <when value="seed_file">
+                    <param name="data" type="data" format="txt" label="Random seed state file"/>
+                    <param name="name" type="text" value="" label="Name in config"
+                           help="File name expected by the SeedFile parameter."/>
+                </when>
+            </conditional>
+        </repeat>
         <param name="seed" type="integer" value="1" min="0" label="Random seed"
                help="Stochastic seed for the run."/>
         <param name="particles" type="integer" optional="true" min="1"
@@ -50,15 +145,23 @@ i:Ts/Seed = $seed
 
     <tests>
         <test expect_num_outputs="3">
-            <param name="config" value="proton_config.txt" ftype="txt"/>
-            <param name="geometry" value="water_box.txt" ftype="txt"/>
+            <repeat name="config_repeat">
+                <param name="config" value="proton_config.txt" ftype="txt"/>
+            </repeat>
+            <repeat name="data_repeat">
+                <conditional name="data_cond">
+                    <param name="data_type" value="topas_include"/>
+                    <param name="data" value="water_box.txt" ftype="txt"/>
+                    <param name="name" value=""/>
+                </conditional>
+            </repeat>
             <param name="particles" value="100"/>
             <output name="scorer_csv" ftype="csv">
                 <assert_contents>
                     <has_text text="x_bin,y_bin,z_bin,dose_to_medium_gy_sum"/>
                 </assert_contents>
             </output>
-            <output_collection name="outputs" type="list">
+            <output_collection name="outputs" type="list" count="1">
                 <element name="DepthDose" ftype="csv"/>
             </output_collection>
             <output name="topas_log" ftype="txt">
@@ -70,11 +173,16 @@ i:Ts/Seed = $seed
     </tests>
 
     <help><![CDATA[
-Run OpenTOPAS on an uploaded **Config file** and **Geometry file** under any
-names. A generated wrapper includes the config, sets threads and seed, and
-aliases the geometry to whatever file name the config asks for. Outputs are
-every file TOPAS writes, the main scorer CSV with a header row Galaxy can read,
-and the log.
+Run OpenTOPAS with one or more uploaded **Config files** and optional typed
+**Data files**. The wrapper includes every config, sets threads and seed, and
+stages each data file according to its type (include file, CAD geometry, DICOM
+patient/dose grid, raw voxel cube, phase space, aperture, compensator, restored
+scorer results, TLE table, or seed state). If a file name is left empty it uses
+the uploaded dataset name, and references such as `includeFile = geometry.txt`
+or a `TsCAD` `InputFile` are matched automatically when unambiguous.
+
+Outputs are every file TOPAS writes, the main scorer CSV with a header row
+Galaxy can read, and the log.
     ]]></help>
     <citations>
         <citation type="doi">10.1118/1.4758060</citation>

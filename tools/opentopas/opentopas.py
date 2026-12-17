@@ -189,15 +189,12 @@ def strip_known_suffix(name: str, suffixes: tuple[str, ...]) -> str:
     return name
 
 
-def ensure_g4data() -> None:
-    """Use a local test-data/G4Data copy when the configured directory is empty."""
-    configured = Path(os.environ.get("TOPAS_G4_DATA_DIR") or "/Applications/G4Data")
-    if configured.is_dir() and any(configured.iterdir()):
-        return
-    local = Path(__file__).resolve().parent / "test-data" / "G4Data"
-    if local.is_dir() and any(local.iterdir()):
-        os.environ["TOPAS_G4_DATA_DIR"] = str(local)
-        print(f"Geant4 data: {local}", file=sys.stderr)
+def configure_g4data(path: Path) -> None:
+    """Use the Geant4 data directory selected from the data table."""
+    if not path.is_dir() or not any(path.iterdir()):
+        raise SystemExit(f"Geant4 data directory is missing or empty: {path}")
+    os.environ["TOPAS_G4_DATA_DIR"] = str(path.resolve())
+    print(f"Geant4 data: {path}", file=sys.stderr)
 
 
 def _slug(value: str) -> str:
@@ -451,6 +448,7 @@ def main() -> int:
     parser.add_argument("--outputs", required=True, type=Path)
     parser.add_argument("--dose", required=True, type=Path)
     parser.add_argument("--log", required=True, type=Path)
+    parser.add_argument("--g4data", required=True, type=Path)
     parser.add_argument("--particles", type=int)
     args = parser.parse_args()
 
@@ -494,7 +492,7 @@ def main() -> int:
     (work / wrapper_name).write_text(
         wrapper_text + "\n".join(overrides) + "\n", encoding="utf-8"
     )
-    ensure_g4data()
+    configure_g4data(args.g4data)
     with open(args.log, "w", encoding="utf-8") as log:
         result = subprocess.run(
             ["topas", wrapper_name],

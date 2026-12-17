@@ -1,4 +1,4 @@
-<tool id="opentopas" name="OpenTOPAS" version="0.5.0" profile="23.0">
+<tool id="opentopas" name="OpenTOPAS" version="0.6.0" profile="23.0">
     <description>run TOPAS configs with uploaded geometry and data files</description>
 
     <requirements>
@@ -12,6 +12,7 @@ python3 '$__tool_directory__/opentopas.py'
     --outputs 'outputs'
     --dose '$scorer_csv'
     --log '$topas_log'
+    --g4data '$g4_data.fields.path'
 #if $particles
     --particles '$particles'
 #end if
@@ -128,6 +129,13 @@ i:Ts/Seed = $seed
                 </when>
             </conditional>
         </repeat>
+        <param name="g4_data" type="select" label="Geant4 data"
+               help="Installed Geant4 dataset collection, provided by the OpenTOPAS Geant4 data manager.">
+            <options from_data_table="opentopas_g4data">
+                <filter type="sort_by" column="1"/>
+                <validator type="no_options" message="No Geant4 data is installed. Run the OpenTOPAS Geant4 data manager in the Galaxy admin interface."/>
+            </options>
+        </param>
         <param name="seed" type="integer" value="1" min="0" label="Random seed"
                help="Stochastic seed for the run."/>
         <param name="particles" type="integer" optional="true" min="1"
@@ -155,6 +163,7 @@ i:Ts/Seed = $seed
                     <param name="name" value=""/>
                 </conditional>
             </repeat>
+            <param name="g4_data" value="11.4.2"/>
             <param name="particles" value="100"/>
             <output name="scorer_csv" ftype="csv">
                 <assert_contents>
@@ -180,6 +189,10 @@ patient/dose grid, raw voxel cube, phase space, aperture, compensator, restored
 scorer results, TLE table, or seed state). If a file name is left empty it uses
 the uploaded dataset name, and references such as `includeFile = geometry.txt`
 or a `TsCAD` `InputFile` are matched automatically when unambiguous.
+
+Select the Geant4 dataset collection installed by the **OpenTOPAS Geant4 data**
+data manager in the Admin interface; the data manager downloads the versioned
+Geant4 11.4.2 datasets and registers their path in the data table used here.
 
 Outputs are every file TOPAS writes, the main scorer CSV with a header row
 Galaxy can read, and the log.

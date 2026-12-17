@@ -1,0 +1,61 @@
+<tool id="opentopas_g4data" name="OpenTOPAS Geant4 data" tool_type="manage_data" version="1.0.0" profile="23.0">
+    <description>download Geant4 data for OpenTOPAS</description>
+    <requirements>
+        <requirement type="package" version="3.12">python</requirement>
+    </requirements>
+    <required_files>
+        <include path="download_g4data.py"/>
+        <include path="g4data_urls-11.4.2.txt"/>
+    </required_files>
+    <command detect_errors="exit_code"><![CDATA[
+mkdir -p '$out_file.extra_files_path' &&
+#if str($test) == "true"
+python '$__tool_directory__/download_g4data.py'
+    --version '$version'
+    --output-dir '$out_file.extra_files_path'
+    --output-json '$out_file'
+    --urls-file '$__tool_directory__/../test-data/g4data_urls.test.txt'
+    --base-url 'file://$__tool_directory__/../test-data/archives'
+#else
+python '$__tool_directory__/download_g4data.py'
+    --version '$version'
+    --output-dir '$out_file.extra_files_path'
+    --output-json '$out_file'
+#end if
+    ]]></command>
+    <inputs>
+        <param name="version" type="select" label="Geant4 data version">
+            <option value="11.4.2" selected="true">Geant4 11.4.2 (OpenTOPAS 4.3)</option>
+        </param>
+        <param name="test" type="hidden" value=""/>
+    </inputs>
+    <outputs>
+        <data name="out_file" format="data_manager_json" label="${tool.name}"/>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="1">
+            <param name="version" value="11.4.2"/>
+            <param name="test" value="true"/>
+            <output name="out_file">
+                <assert_contents>
+                    <has_text text="opentopas_g4data"/>
+                    <has_text text="Geant4 11.4.2 data"/>
+                    <has_text text='"value": "11.4.2"'/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help><![CDATA[
+Downloads the complete Geant4 11.4.2 dataset collection (16 archives from
+https://cern.ch/geant4-data/datasets/) required by OpenTOPAS 4.3/Geant4 11.4.2
+and registers the installed directory in the ``opentopas_g4data`` data table.
+
+Run this data manager from the Galaxy admin interface after installing or
+updating OpenTOPAS. The OpenTOPAS tool reads the installed data through the
+``Geant4 data`` select input (``TOPAS_G4_DATA_DIR``).
+    ]]></help>
+    <citations>
+        <citation type="doi">10.1118/1.4758060</citation>
+        <citation type="doi">10.1016/j.nima.2003.11.421</citation>
+    </citations>
+</tool>

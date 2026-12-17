@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Download the compact Geant4 11.4.2 data set used by the opentopas test.
-# Unpacks into test-data/G4Data; the tool uses it when TOPAS_G4_DATA_DIR is
-# missing or empty (for example inside the pinned container image).
+# Download the compact Geant4 11.4.2 subset used only by the opentopas tool
+# test in CI. Production installations use data_manager_opentopas_g4data,
+# which downloads the complete Geant4 11.4.2 dataset collection and registers
+# it in the opentopas_g4data data table.
 set -euo pipefail
 cd "$(dirname "$0")"
 

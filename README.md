@@ -66,7 +66,8 @@ Tools to prepare geometric models and meshes for simulations with [OpenGeoSys](h
 
 Tools for OpenTOPAS radiation transport simulations.
 
-- [**OpenTOPAS**](https://github.com/Helmholtz-UFZ/galaxy-tools/blob/main/tools/opentopas/opentopas.xml) with OpenTOPAS: run a config and a geometry file, return every output plus the scorer CSV and log
+- [**OpenTOPAS**](https://github.com/Helmholtz-UFZ/galaxy-tools/blob/main/tools/opentopas/opentopas.xml) with OpenTOPAS: run config files with uploaded geometry/data files, return every output plus the scorer CSV and log
+- [**OpenTOPAS Geant4 data**](https://github.com/Helmholtz-UFZ/galaxy-tools/tree/main/data_managers/data_manager_opentopas_g4data) data manager: download the Geant4 11.4.2 datasets required by OpenTOPAS
 
 This tool targets OpenTOPAS 4.3 / Geant4 11.4.2. OpenTOPAS is a separate
 product from TOPASMC. STL geometry uses Galaxy's built-in `stl` datatype. This

@@ -34,9 +34,13 @@ from the job's `GALAXY_SLOTS` (falling back to 1), so Galaxy owns compute
 allocation. Output parameters (`Sc/*/OutputFile`, `OutputType`, ...) are left
 to the config.
 
-Geant4 data comes from `TOPAS_G4_DATA_DIR` (or `/Applications/G4Data`); if that
-directory is missing or empty, the tool falls back to `test-data/G4Data` beside
-the script (`test-data.sh` downloads the compact set for CI).
+Geant4 data is installed centrally with the **OpenTOPAS Geant4 data** data
+manager from
+[`data_managers/data_manager_opentopas_g4data`](../../data_managers/data_manager_opentopas_g4data)
+and selected in the **Geant4 data** input (data table `opentopas_g4data`).
+The selected path is passed to TOPAS as `TOPAS_G4_DATA_DIR`. For the CI test,
+`test-data.sh` downloads a compact Geant4 11.4.2 subset into
+`test-data/G4Data`, referenced by the test data table.
 
 ## Outputs
 
@@ -53,6 +57,8 @@ as a **TOPAS include file** data input (200 histories, Bragg peak ~19 cm). The
 same two files are the tool test:
 
 ```bash
-export TOPAS_G4_DATA_DIR=/path/to/G4Data    # Geant4 11.4.2
 planemo lint . && planemo test .
 ```
+
+On a Galaxy server, install the Geant4 11.4.2 data with the
+`opentopas_g4data` data manager before running the tool.

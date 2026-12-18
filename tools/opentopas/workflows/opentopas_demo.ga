@@ -1,0 +1,141 @@
+{
+  "a_galaxy_workflow": "true",
+  "annotation": "Upload the OpenTOPAS config file and include/geometry file under any names and run the single OpenTOPAS tool.",
+  "comments": [],
+  "creator": [
+    {
+      "class": "Person",
+      "identifier": "https://github.com/Helmholtz-UFZ",
+      "name": "Helmholtz-UFZ"
+    }
+  ],
+  "format-version": "0.1",
+  "license": "MIT",
+  "name": "OpenTOPAS upload demo (config + include file)",
+  "steps": {
+    "0": {
+      "annotation": "Main OpenTOPAS parameter file, any name.",
+      "content_id": null,
+      "errors": null,
+      "id": 0,
+      "input_connections": {},
+      "inputs": [
+        {
+          "description": "Main OpenTOPAS parameter file, any name.",
+          "name": "Config file"
+        }
+      ],
+      "label": "Config file",
+      "name": "Input dataset",
+      "outputs": [],
+      "position": {
+        "left": 0,
+        "top": 0
+      },
+      "tool_id": null,
+      "tool_state": "{\"optional\": false, \"format\": [\"txt\"], \"tag\": null}",
+      "tool_version": null,
+      "type": "data_input",
+      "uuid": "b9734c80-0288-497e-aff3-515184dfad7d",
+      "when": null,
+      "workflow_outputs": []
+    },
+    "1": {
+      "annotation": "TOPAS include file (plain-text geometry/parameters), any name.",
+      "content_id": null,
+      "errors": null,
+      "id": 1,
+      "input_connections": {},
+      "inputs": [
+        {
+          "description": "TOPAS include file (plain-text geometry/parameters), any name.",
+          "name": "TOPAS include file"
+        }
+      ],
+      "label": "TOPAS include file",
+      "name": "Input dataset",
+      "outputs": [],
+      "position": {
+        "left": 0,
+        "top": 180
+      },
+      "tool_id": null,
+      "tool_state": "{\"optional\": false, \"format\": [\"txt\"], \"tag\": null}",
+      "tool_version": null,
+      "type": "data_input",
+      "uuid": "1f330a8d-3cd0-418f-a02f-10e10420b1ab",
+      "when": null,
+      "workflow_outputs": []
+    },
+    "2": {
+      "annotation": "Run OpenTOPAS and emit the outputs collection, scorer CSV and log.",
+      "content_id": "opentopas",
+      "errors": null,
+      "id": 2,
+      "input_connections": {
+        "config_repeat_0|config": {
+          "id": 0,
+          "output_name": "output"
+        },
+        "data_repeat_0|data_cond|data": {
+          "id": 1,
+          "output_name": "output"
+        }
+      },
+      "inputs": [],
+      "label": "OpenTOPAS",
+      "name": "OpenTOPAS",
+      "outputs": [
+        {
+          "name": "outputs",
+          "type": "input"
+        },
+        {
+          "name": "scorer_csv",
+          "type": "csv"
+        },
+        {
+          "name": "topas_log",
+          "type": "txt"
+        }
+      ],
+      "position": {
+        "left": 320,
+        "top": 0
+      },
+      "post_job_actions": {},
+      "tool_id": "opentopas",
+      "tool_state": "{\"config_repeat\": [{\"__index__\": 0, \"config\": {\"__class__\": \"ConnectedValue\"}}], \"data_repeat\": [{\"__index__\": 0, \"data_cond\": {\"data_type\": \"topas_include\", \"__current_case__\": 0, \"data\": {\"__class__\": \"ConnectedValue\"}, \"name\": \"\"}}], \"__page__\": null, \"__rerun_remap_job_id__\": null, \"seed\": \"1\", \"particles\": null, \"g4_data\": \"11.4.2\"}",
+      "tool_uuid": null,
+      "tool_version": "0.4.0",
+      "type": "tool",
+      "uuid": "62403fe2-a7c2-463c-a852-365ac96e2d72",
+      "when": null,
+      "workflow_outputs": [
+        {
+          "label": "Scorer CSV",
+          "output_name": "scorer_csv",
+          "uuid": "fe32886a-171f-411c-902c-ccafdac86076"
+        },
+        {
+          "label": "OpenTOPAS outputs",
+          "output_name": "outputs",
+          "uuid": "eb65acf4-07b9-44be-919e-0467d29db8d1"
+        },
+        {
+          "label": "OpenTOPAS log",
+          "output_name": "topas_log",
+          "uuid": "86b10377-2571-45e2-8c1f-e63025cbd2d9"
+        }
+      ]
+    }
+  },
+  "tags": [
+    "opentopas",
+    "monte-carlo",
+    "dose",
+    "upload"
+  ],
+  "uuid": "178f7c40-4593-4d0c-a39f-7fe52fc5765c",
+  "version": 1
+}

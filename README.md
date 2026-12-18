@@ -66,6 +66,26 @@ Tools to prepare geometric models and meshes for simulations with [OpenGeoSys](h
   - **yaml2vtu** meshes a geometric model described in a YAML file and converts it to VTU meshes
   - **shp2msh** meshes the polygons of a shapefile and converts the resulting mesh to VTU
 
+### OpenTOPAS / Monte Carlo
+
+Tools for OpenTOPAS radiation transport simulations.
+
+- [**OpenTOPAS**](https://github.com/Helmholtz-UFZ/galaxy-tools/blob/main/tools/opentopas/opentopas.xml) with OpenTOPAS: run config files with uploaded geometry/data files, return every output plus the scorer CSV and log
+- [**OpenTOPAS Geant4 data**](https://github.com/Helmholtz-UFZ/galaxy-tools/tree/main/data_managers/data_manager_opentopas_g4data) data manager: download the Geant4 11.4.2 datasets required by OpenTOPAS
+
+This tool targets OpenTOPAS 4.3 / Geant4 11.4.2. OpenTOPAS is a separate
+product from TOPASMC. STL geometry uses Galaxy's built-in `stl` datatype. This
+is a local integration; usegalaxy.eu links will be added after ToolShed
+publication.
+
+The upstream OpenTOPAS image sets an entrypoint that runs `topas`, which is
+incompatible with Galaxy's Docker runner. Galaxy's Singularity/Apptainer
+runner executes tool scripts with `exec` and ignores the entrypoint, so
+`planemo test --biocontainers --singularity tools/opentopas` works directly.
+For Docker destinations, override the entrypoint (for example
+`docker_run_extra_arguments: '--entrypoint /usr/bin/env'`) or use a derivative
+image with a cleared `ENTRYPOINT`.
+
 ### Related Matherial
 #### OMERO
 - [Galaxy Training Matherial for the OMERO-suite](https://training.galaxyproject.org/training-material/topics/imaging/tutorials/omero-suite/tutorial.html)

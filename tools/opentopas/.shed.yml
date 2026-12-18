@@ -1,0 +1,21 @@
+name: suite_opentopas
+owner: ufz
+description: Run OpenTOPAS from an uploaded config and geometry file
+long_description: |
+  One tool: the main OpenTOPAS parameter file and one geometry file under any
+  names, wired by a generated top-level wrapper, run in the pinned container.
+  Returns every file TOPAS writes, the scorer CSV with a header row, and the
+  log. STL geometry uses Galaxy's built-in datatype.
+categories:
+- Computational chemistry
+homepage_url: https://github.com/OpenTOPAS/OpenTOPAS
+remote_repository_url: https://github.com/Helmholtz-UFZ/galaxy-tools/tree/main/tools/opentopas
+type: unrestricted
+auto_tool_repositories:
+  name_template: "{{ tool_id }}"
+  description_template: "Wrapper for OpenTOPAS: {{ tool_name }}."
+suite:
+  name: suite_opentopas
+  description: OpenTOPAS Monte Carlo simulations
+  long_description: |
+    Run OpenTOPAS from an uploaded config and geometry file.

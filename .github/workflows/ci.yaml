@@ -175,7 +175,12 @@ jobs:
         else
           echo "omero=false" >> $GITHUB_OUTPUT
         fi
-        if egrep -q "virsorter|phabox|genomad" tool_list_chunk.txt; then
+        if grep -q '^tools/opentopas/' tool_list_chunk.txt; then
+          echo "opentopas=true" >> $GITHUB_OUTPUT
+        else
+          echo "opentopas=false" >> $GITHUB_OUTPUT
+        fi
+        if egrep -q "virsorter|phabox|genomad|opentopas" tool_list_chunk.txt; then
           echo "testdata=true" >> $GITHUB_OUTPUT
           echo "tool_list_chunk<<EOF" >> $GITHUB_OUTPUT
           cat tool_list_chunk.txt >> $GITHUB_OUTPUT
@@ -185,13 +190,20 @@ jobs:
         fi
         cat $GITHUB_OUTPUT
 
-    # the following 2 steps are needed for testing the scripting tool
+    # The following 2 steps are needed for the scripting tool and for
+    # OpenTOPAS, whose upstream image entrypoint is incompatible with the
+    # Docker runner. Singularity's `exec` ignores that entrypoint.
     - name: Install Apptainer's singularity
-      if: steps.filter.outputs.scripting == 'true'
-      uses: eWaterCycle/setup-apptainer@v2
+      if: steps.filter.outputs.scripting == 'true' || steps.filter.outputs.opentopas == 'true'
+      uses: eWaterCycle/setup-apptainer@v3
+      with:
+        apptainer-version: 1.5.5
     - name: Symlink singularity
-      if: steps.filter.outputs.scripting == 'true'
-      run: ln -s $(which apptainer) $(dirname apptainer)/singularity
+      if: steps.filter.outputs.scripting == 'true' || steps.filter.outputs.opentopas == 'true'
+      run: |
+        mkdir -p "$RUNNER_TEMP/bin"
+        ln -sf "$(command -v apptainer)" "$RUNNER_TEMP/bin/singularity"
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
     - name: Install containers
       if: steps.filter.outputs.scripting == 'true'
       run: |
@@ -259,6 +271,15 @@ jobs:
               fi
           done < repository_list_chunk.txt
 
+    - name: OpenTOPAS container engine
+      id: opentopas_container_engine
+      run: |
+        options=""
+        if grep -q '^tools/opentopas/' tool_list_chunk.txt; then
+          options="--singularity"
+        fi
+        echo "options=$options" >> "$GITHUB_OUTPUT"
+
     - name: Planemo test
       uses: galaxyproject/planemo-ci-action@v1
       id: test
@@ -267,7 +288,7 @@ jobs:
         repository-list: ${{ needs.setup.outputs.repository-list }}
         galaxy-fork: ${{ needs.setup.outputs.fork }}
         galaxy-branch: ${{ needs.setup.outputs.branch }}
-        additional-planemo-options: --docker_run_extra_arguments '--add-host=host.docker.internal:host-gateway'
+        additional-planemo-options: --docker_run_extra_arguments '--add-host=host.docker.internal:host-gateway' ${{ steps.opentopas_container_engine.outputs.options }}
         chunk: ${{ matrix.chunk }}
         chunk-count: ${{ needs.setup.outputs.chunk-count }}
         galaxy-slots: ${{ steps.cpu-cores.outputs.count }}

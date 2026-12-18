@@ -1,0 +1,19 @@
+# Geometry for the OpenTOPAS test config: world and a 20 cm water phantom
+# binned along Z, rotated so bin 0 is the entrance side.
+
+s:Ge/World/Type        = "TsBox"
+s:Ge/World/Parent      = "World"
+s:Ge/World/Material    = "G4_AIR"
+d:Ge/World/HLX         = 100.0 cm
+d:Ge/World/HLY         = 100.0 cm
+d:Ge/World/HLZ         = 100.0 cm
+
+s:Ge/Phantom/Type      = "TsBox"
+s:Ge/Phantom/Parent    = "World"
+s:Ge/Phantom/Material  = "G4_WATER"
+d:Ge/Phantom/HLX       = 10.0 cm
+d:Ge/Phantom/HLY       = 10.0 cm
+d:Ge/Phantom/HLZ       = 20.0 cm
+i:Ge/Phantom/ZBins     = 20
+
+d:Ge/Phantom/RotX      = 180. deg

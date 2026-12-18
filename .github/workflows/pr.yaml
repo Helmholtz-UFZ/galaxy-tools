@@ -364,7 +364,7 @@ jobs:
         else
           echo "omero=false" >> $GITHUB_OUTPUT
         fi
-        if grep -q opentopas tool_list_chunk.txt; then
+        if grep -q '^tools/opentopas/' tool_list_chunk.txt; then
           echo "opentopas=true" >> $GITHUB_OUTPUT
         else
           echo "opentopas=false" >> $GITHUB_OUTPUT
@@ -384,10 +384,15 @@ jobs:
     # Docker runner. Singularity's `exec` ignores that entrypoint.
     - name: Install Apptainer's singularity
       if: steps.filter.outputs.scripting == 'true' || steps.filter.outputs.opentopas == 'true'
-      uses: eWaterCycle/setup-apptainer@v2
+      uses: eWaterCycle/setup-apptainer@v3
+      with:
+        apptainer-version: 1.5.5
     - name: Symlink singularity
       if: steps.filter.outputs.scripting == 'true' || steps.filter.outputs.opentopas == 'true'
-      run: ln -s $(which apptainer) $(dirname apptainer)/singularity
+      run: |
+        mkdir -p "$RUNNER_TEMP/bin"
+        ln -sf "$(command -v apptainer)" "$RUNNER_TEMP/bin/singularity"
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
     - name: Install containers
       if: steps.filter.outputs.scripting == 'true'
       run: |
@@ -459,7 +464,7 @@ jobs:
       id: opentopas_container_engine
       run: |
         options=""
-        if grep -q opentopas tool_list_chunk.txt; then
+        if grep -q '^tools/opentopas/' tool_list_chunk.txt; then
           options="--singularity"
         fi
         echo "options=$options" >> "$GITHUB_OUTPUT"

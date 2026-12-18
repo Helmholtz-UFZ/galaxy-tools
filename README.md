@@ -74,6 +74,14 @@ product from TOPASMC. STL geometry uses Galaxy's built-in `stl` datatype. This
 is a local integration; usegalaxy.eu links will be added after ToolShed
 publication.
 
+The upstream OpenTOPAS image sets an entrypoint that runs `topas`, which is
+incompatible with Galaxy's Docker runner. Galaxy's Singularity/Apptainer
+runner executes tool scripts with `exec` and ignores the entrypoint, so
+`planemo test --biocontainers --singularity tools/opentopas` works directly.
+For Docker destinations, override the entrypoint (for example
+`docker_run_extra_arguments: '--entrypoint /usr/bin/env'`) or use a derivative
+image with a cleared `ENTRYPOINT`.
+
 ### Related Matherial
 #### OMERO
 - [Galaxy Training Matherial for the OMERO-suite](https://training.galaxyproject.org/training-material/topics/imaging/tutorials/omero-suite/tutorial.html)

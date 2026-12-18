@@ -57,8 +57,19 @@ as a **TOPAS include file** data input (200 histories, Bragg peak ~19 cm). The
 same two files are the tool test:
 
 ```bash
-planemo lint . && planemo test .
+planemo lint .
+planemo test --biocontainers --singularity .
 ```
+
+`--singularity` requires Planemo 0.75.48 or newer. The upstream image defines
+`ENTRYPOINT /usr/local/bin/topas-entrypoint.sh` (`exec topas "$@"`), which is
+incompatible with Galaxy's Docker runner because Docker appends the tool script
+to the entrypoint. Singularity's `exec` ignores the image entrypoint and runs
+the Galaxy tool script directly, so Singularity/Apptainer destinations work
+without a wrapper container. Docker job destinations should override the
+entrypoint, for example with
+`docker_run_extra_arguments: '--entrypoint /usr/bin/env'`, or use a derivative
+image with a cleared `ENTRYPOINT`.
 
 On a Galaxy server, install the Geant4 11.4.2 data with the
 `opentopas_g4data` data manager before running the tool.

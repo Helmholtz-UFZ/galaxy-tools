@@ -98,10 +98,14 @@ python '$__tool_directory__/module4_build_genbank.py'
             </output>
         </test>
     </tests>
-    <help><![CDATA[
+        <help><![CDATA[
 Builds a re-annotated GenBank file from Prodigal outputs, Galaxy eggNOG-mapper
 annotations, and RECAP-PROK metadata. The tool is replicon-generic and does not
 require bacterial/plasmid-specific filenames.
+
+The bundled RECAP-PROK resource ``pfam_duf_map.tsv.gz`` is used for
+Pfam domain-of-unknown-function (DUF) annotation lookup during GenBank
+reconstruction.
     ]]></help>
     <expand macro="module4_citations"/>
 </tool>

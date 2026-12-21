@@ -1,6 +1,6 @@
 <tool id="data_manager_eukcc" name="EukCC data manager" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" tool_type="manage_data" profile="20.01">
     <macros>
-        <token name="@TOOL_VERSION@">2.1.3</token>
+        <token name="@TOOL_VERSION@">2.3.1</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <requirements>
@@ -8,11 +8,10 @@
     </requirements>
     <version_command>eukcc --version | cut -d" " -f3</version_command>
     <command detect_errors="exit_code"><![CDATA[
-        mkdir '$output_file.extra_files_path' &&
-        wget http://ftp.ebi.ac.uk/pub/databases/metagenomics/eukcc/eukcc2_db_ver_${version}.tar.gz &&
-        tar -xvf eukcc2_db_ver_${version}.tar.gz &&
-        rm eukcc2_db_ver_${version}.tar.gz &&
-        mv eukcc2_db_ver_${version}/* '$output_file.extra_files_path'/ &&
+        mkdir -p '$output_file.extra_files_path' &&
+        eukcc download_db
+            --out '$output_file.extra_files_path'
+            --url 'https://ftp.ebi.ac.uk/pub/databases/metagenomics/eukcc/eukcc2_db_ver_${version}.tar.gz' &&
         cp '$dmjson' '$output_file'
     ]]></command>
     <configfiles>
@@ -24,7 +23,7 @@
             "value":"$version",
             "name":"EukCC DB ${version}",
             "version":"${version}",
-            "path":"$output_file.extra_files_path"
+            "path":"$output_file.extra_files_path/eukcc2_db_ver_${version}"
           }
         ]
       }
@@ -32,6 +31,7 @@
     </configfiles>
     <inputs>
         <param name="version" type="select" label="DB version">
+            <option value="2026-11">2026-11 (recommended for EukCC 2.3 and later)</option>
             <option value="1.2">1.2</option>
         </param>
     </inputs>
@@ -41,18 +41,20 @@
     <tests>
         <!-- data to large for test in CI
         <test>
-            <param name="version" value="1.2"/>
+            <param name="version" value="2026-11"/>
             <output name="output_file">
                 <assert_contents>
                     <has_text text="EukCC DB"/>
-                    <has_text text="1.2"/>
+                    <has_text text="2026-11"/>
                     <has_text text="eukcc"/>
                 </assert_contents>
             </output>
         </test> -->
     </tests>
     <help><![CDATA[
-        This data managers fetches EukCC reference data from http://ftp.ebi.ac.uk/pub/databases/metagenomics/eukcc/
+        This data managers fetches EukCC reference data from http://ftp.ebi.ac.uk/pub/databases/metagenomics/eukcc/ using
+        `eukcc download_db`. Use the 2026-11 database with EukCC 2.3 and later, it is the release the current wrapper is
+        tested against; the older 1.2 database is still offered for existing installations.
     ]]></help>
     <citations>
         <citation type="doi">10.1186/s13059-020-02155-4</citation>

@@ -54,14 +54,16 @@ python '$__tool_directory__/module2_build_metadata.py'
         <data name="metadata" format="tabular"/>
     </outputs>
     <tests>
-        <test>
+        <test expect_num_outputs="1">
             <param name="fna" value="M2_BASIHUMIx_08.fna"/>
-            <param name="replicon|kind" value="chromosome"/>
-            <param name="replicon|checkm2" value="M2_galaxy_checkm2.tsv"/>
-            <param name="replicon|gtdbtk" value="M2_galaxy_gtdbtk.tsv"/>
+            <conditional name="replicon">
+                <param name="kind" value="chromosome"/>
+                <param name="checkm2" value="M2_galaxy_checkm2.tsv"/>
+                <param name="gtdbtk" value="M2_galaxy_gtdbtk.tsv"/>
+            </conditional>
             <output name="metadata" file="M2_galaxy_expected.tsv"/>
         </test>
-            <test expect_num_outputs="1">
+        <test expect_num_outputs="1">
             <param name="fna" value="M2_PLSIHUMIx_08.fna"/>
             <conditional name="replicon">
                 <param name="kind" value="plasmid"/>

@@ -52,10 +52,12 @@ python '$__tool_directory__/module3_prepare_module4_inputs.py' --outdir prepared
         <data name="qc" from_work_dir="prepared/qc.tsv" format="tabular" label="${tool.name} on ${on_string}: qc"/>
     </outputs>
     <tests>
-        <test>
+        <test expect_num_outputs="10">
             <param name="replicon_type" value="chromosome"/>
-            <param name="ids|mode" value="final"/>
-            <param name="ids|final_ids" value="M3_3_bac_final_ids_fixture.tsv"/>
+            <conditional name="ids">
+                <param name="mode" value="final"/>
+                <param name="final_ids" value="M3_3_bac_final_ids_fixture.tsv"/>
+            </conditional>
             <param name="ref_cds" value="M3_3_bac_reference_cds.fna"/>
             <param name="ref_gb" value="M3_3_bac_reference.gb"/>
             <param name="ref_faa" value="M3_3_bac_reference.faa"/>

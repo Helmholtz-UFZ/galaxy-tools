@@ -80,10 +80,11 @@ the `.. doctest::` blocks of the method docstrings, both rendered on
   `processGeneric` with the free text `func=zScore(x)`, `assignKNNScore`,
   `flagByStray` and `transferFlags` with labels.
 * **Tiny self-contained doctests** (inline data + expected flag output) exist
-  for `transferFlags`, `propagateFlags`, `andGroup`/`orGroup`, `reindex` and
-  `flagOffset`.  They are candidates for real-run tests with small data files,
-  should the suite ever need per-method end-to-end coverage beyond the
-  calibratePipeline test.
+  for `transferFlags`, `propagateFlags`, `reindex` and `flagOffset`.  They are
+  candidates for real-run tests with small data files, should the suite ever
+  need per-method end-to-end coverage beyond the calibratePipeline test.
+  (`andGroup`/`orGroup` had such a doctest too, but both take a `SaQC` object
+  and are not in the tool, see below.)
 * **The OutlierDetection cookbook runs through the form**, not through a config
   file: `flagUniLOF` on `sac254_raw` with the default cutoff, then with `1.3`
   and `1.1`, then a plot — the 4th test of `macros.xml` (~5 s).  When
@@ -141,7 +142,7 @@ configuration file).
 1. Bump `@TOOL_VERSION@` (and `@VERSION_SUFFIX@` for a wrapper-only change) in
    `macros.xml`.
 2. Create an environment with the new release, e.g. `mamba create -n saqc210 -c
-   conda-forge -c bioconda saqc=2.10.0 galaxyxml`.
+   conda-forge -c bioconda saqc=2.10.1 galaxyxml`.
 3. `python -m saqcgen --write` in that environment and read `git diff` — new,
    removed and re-typed methods show up here.
 4. Update `json_to_saqc_config.py` if the SaQC call syntax changed, adjust

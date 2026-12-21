@@ -1,6 +1,8 @@
 <tool id="recap_prok_module2_metadata" name="RECAP-PROK Replicon Metadata Preparation" version="0.1.0" profile="23.0">
     <description>Prepare target replicon metadata for GenBank reconstruction</description>
-    <requirements><requirement type="package" version="3.12">python</requirement></requirements>
+    <requirements>
+        <requirement type="package" version="3.12">python</requirement>
+    </requirements>
     <command detect_errors="exit_code"><![CDATA[
 python '$__tool_directory__/module2_build_metadata.py'
     --fna '$fna' --replicon-type '$replicon.kind' --out '$metadata'
@@ -16,7 +18,10 @@ python '$__tool_directory__/module2_build_metadata.py'
     <inputs>
         <param name="fna" type="data" format="fasta" label="Target replicon nucleotide FASTA"/>
         <conditional name="replicon">
-            <param name="kind" type="select" label="Replicon type"><option value="chromosome">Chromosome</option><option value="plasmid">Plasmid</option></param>
+            <param name="kind" type="select" label="Replicon type">
+                <option value="chromosome">Chromosome</option>
+                <option value="plasmid">Plasmid</option>
+            </param>
             <when value="chromosome">
                 <param name="checkm2" type="data" format="tabular,tsv" label="CheckM2 quality report"/>
                 <param name="gtdbtk" type="data" format="tabular,tsv" label="GTDB-Tk classification summary"/>
@@ -31,12 +36,66 @@ python '$__tool_directory__/module2_build_metadata.py'
         <param name="checkm2_sample" type="text" value="" label="Exact CheckM2 sample name (optional for single-row report)"/>
         <param name="gtdbtk_sample" type="text" value="" label="Exact GTDB-Tk sample name (optional for single-row report)"/>
     </inputs>
-    <outputs><data name="metadata" format="tabular" label="${tool.name} on ${on_string}: replicon metadata"/></outputs>
+    <outputs>
+        <data name="metadata" format="tabular"/>
+    </outputs>
     <tests>
-        <test><param name="fna" value="M2_BASIHUMIx_08.fna"/><param name="replicon|kind" value="chromosome"/><param name="replicon|checkm2" value="M2_galaxy_checkm2.tsv"/><param name="replicon|gtdbtk" value="M2_galaxy_gtdbtk.tsv"/><output name="metadata" file="M2_galaxy_expected.tsv"/></test>
+        <test>
+            <param name="fna" value="M2_BASIHUMIx_08.fna"/>
+            <param name="replicon|kind" value="chromosome"/>
+            <param name="replicon|checkm2" value="M2_galaxy_checkm2.tsv"/>
+            <param name="replicon|gtdbtk" value="M2_galaxy_gtdbtk.tsv"/>
+            <output name="metadata" file="M2_galaxy_expected.tsv"/>
+        </test>
     </tests>
     <help><![CDATA[
-Prepare one metadata row per separated target replicon. Use native Galaxy Prodigal independently. For chromosomes, provide matching CheckM2 and GTDB-Tk outputs (required). Do not supply chromosome reports for plasmids. For both replicon types, run this same tool separately for each replicon, or map over appropriately associated collections. The user is responsible for separation and report association; see RECAP-PROK Module 2, Step 2. Unknown metadata is NA (recognized as missing by the existing GenBank tool). GC is a fraction of sequence length. Use the FASTA identifier or supplied Genome ID as the GenBank metadata key. This tool does not determine topology or replication origins.
+
+**What it does**
+
+This tool generates a standardized metadata table for a prokaryotic
+chromosome or plasmid for downstream GenBank reconstruction within
+the RECAP-PROK framework.
+
+The tool processes one separated replicon at a time and retains
+the original RECAP-PROK 33-column metadata schema.
+
+**Metadata processing**
+
+* Extracts the sequence identifier, description and genome size
+  from the nucleotide FASTA.
+* Calculates GC content as (G + C) / total sequence length.
+* Records the selected replicon type and user-provided metadata,
+  including host, strain and assembly accession.
+* For chromosomes, extracts completeness and contamination from
+  CheckM2 and taxonomic classification from GTDB-Tk.
+* Calculates the quality score as completeness minus contamination.
+* Checks consistency between the chromosome sequence length,
+  contig count and associated report entries.
+* For plasmids, leaves taxonomic classification and genome quality
+  fields as NA.
+* Represents unavailable metadata fields as NA.
+
+**Input requirements**
+
+Provide a nucleotide FASTA containing a single chromosome or plasmid.
+For chromosomes, matching CheckM2 and GTDB-Tk reports are required.
+For plasmids, these reports are not required.
+
+The user is responsible for separating replicons and ensuring that
+the supplied reports correspond to the input sequence. Report
+consistency checks do not establish sequence identity.
+
+**Output**
+
+A tab-separated metadata table containing one row per replicon.
+The FASTA identifier or the supplied Genome ID can be used as the
+metadata key for downstream RECAP-PROK GenBank reconstruction.
+
+This tool does not predict genes, determine replicon topology
+or identify replication origins.
+
     ]]></help>
-    <citations><citation type="bibtex"><![CDATA[@software{recap_prok, author={Ataa, Asaad}, title={RECAP-PROK}, url={https://github.com/AboJoan/RECAP-PROK}, year={2026}}]]></citation></citations>
+    <citations>
+        <citation type="bibtex"><![CDATA[@software{recap_prok, author={Ataa, Asaad}, title={RECAP-PROK}, url={https://github.com/AboJoan/RECAP-PROK}, year={2026}}]]></citation>
+    </citations>
 </tool>

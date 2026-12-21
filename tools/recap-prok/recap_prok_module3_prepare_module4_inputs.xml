@@ -14,16 +14,6 @@ python '$__tool_directory__/module3_prepare_module4_inputs.py' --outdir prepared
 #else
  --ref-ids '$ids.ref_ids' --ref-only-ids '$ids.ref_only_ids' --reann-only-ids '$ids.reann_only_ids'
 #end if
- && cp 'prepared/ref_ids.txt' '$ref_ids'
- && cp 'prepared/mapped_cds.fna' '$mapped_cds'
- && cp 'prepared/mapped.gb' '$mapped_genbank'
- && cp 'prepared/target.faa' '$target_proteins'
- && cp 'prepared/mapped.faa' '$mapped_proteins'
- && cp 'prepared/ref_only.faa' '$reference_only'
- && cp 'prepared/reann_only.faa' '$target_only'
- && cp 'prepared/locations.txt' '$locations'
- && cp 'prepared/recovered_ref_only_ids.txt' '$recovered_ids'
- && cp 'prepared/qc.tsv' '$qc'
 ]]></command>
     <inputs>
         <param name="replicon_type" type="select" label="Replicon type">
@@ -50,16 +40,16 @@ python '$__tool_directory__/module3_prepare_module4_inputs.py' --outdir prepared
         </conditional>
     </inputs>
     <outputs>
-        <data name="ref_ids" format="txt" label="${tool.name} on ${on_string}: ref ids"/>
-        <data name="mapped_cds" format="fasta" label="${tool.name} on ${on_string}: mapped cds"/>
-        <data name="mapped_genbank" format="genbank" label="${tool.name} on ${on_string}: mapped genbank"/>
-        <data name="target_proteins" format="fasta" label="${tool.name} on ${on_string}: target proteins"/>
-        <data name="mapped_proteins" format="fasta" label="${tool.name} on ${on_string}: mapped proteins"/>
-        <data name="reference_only" format="fasta" label="${tool.name} on ${on_string}: reference only"/>
-        <data name="target_only" format="fasta" label="${tool.name} on ${on_string}: target only"/>
-        <data name="locations" format="txt" label="${tool.name} on ${on_string}: locations"/>
-        <data name="recovered_ids" format="txt" label="${tool.name} on ${on_string}: recovered ids"/>
-        <data name="qc" format="tabular" label="${tool.name} on ${on_string}: qc"/>
+        <data name="ref_ids" from_work_dir="prepared/ref_ids.txt" format="txt" label="${tool.name} on ${on_string}: ref ids"/>
+        <data name="mapped_cds" from_work_dir="prepared/mapped_cds.fna" format="fasta" label="${tool.name} on ${on_string}: mapped cds"/>
+        <data name="mapped_genbank" from_work_dir="prepared/mapped.gb" format="genbank" label="${tool.name} on ${on_string}: mapped genbank"/>
+        <data name="target_proteins" from_work_dir="prepared/target.faa" format="fasta" label="${tool.name} on ${on_string}: target proteins"/>
+        <data name="mapped_proteins" from_work_dir="prepared/mapped.faa" format="fasta" label="${tool.name} on ${on_string}: mapped proteins"/>
+        <data name="reference_only" from_work_dir="prepared/ref_only.faa" format="fasta" label="${tool.name} on ${on_string}: reference only"/>
+        <data name="target_only" from_work_dir="prepared/reann_only.faa" format="fasta" label="${tool.name} on ${on_string}: target only"/>
+        <data name="locations" from_work_dir="prepared/locations.txt" format="txt" label="${tool.name} on ${on_string}: locations"/>
+        <data name="recovered_ids" from_work_dir="prepared/recovered_ref_only_ids.txt" format="txt" label="${tool.name} on ${on_string}: recovered ids"/>
+        <data name="qc" from_work_dir="prepared/qc.tsv" format="tabular" label="${tool.name} on ${on_string}: qc"/>
     </outputs>
     <tests>
         <test>

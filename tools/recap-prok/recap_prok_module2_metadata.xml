@@ -28,13 +28,27 @@ python '$__tool_directory__/module2_build_metadata.py'
             </when>
             <when value="plasmid"/>
         </conditional>
-        <param name="genome_id" type="text" value="" label="Genome ID (optional; defaults to FASTA identifier)"/>
-        <param name="host" type="text" value="" label="Host or organism (optional)"/>
-        <param name="strain" type="text" value="" label="Strain (optional)"/>
-        <param name="assembly" type="text" value="" label="Target assembly accession (optional)"/>
-        <param name="replicon_role" type="text" value="" label="Replicon role (optional)"/>
-        <param name="checkm2_sample" type="text" value="" label="Exact CheckM2 sample name (optional for single-row report)"/>
-        <param name="gtdbtk_sample" type="text" value="" label="Exact GTDB-Tk sample name (optional for single-row report)"/>
+        <param name="genome_id" type="text" value="" label="Genome ID (optional; defaults to FASTA identifier)">
+            <validator type="regex" message="Input contains unsupported characters.">\A[A-Za-z0-9_.-]*\Z</validator>
+        </param>
+        <param name="host" type="text" value="" label="Host or organism (optional)">
+            <validator type="regex" message="Input contains unsupported characters.">\A[A-Za-z0-9 _.–-]*\Z</validator>
+        </param>
+        <param name="strain" type="text" value="" label="Strain (optional)">
+            <validator type="regex" message="Input contains unsupported characters.">\A[A-Za-z0-9 _.:/-]*\Z</validator>
+        </param>
+        <param name="assembly" type="text" value="" label="Target assembly accession (optional)">
+            <validator type="regex" message="Input contains unsupported characters.">\A[A-Za-z0-9_.-]*\Z</validator>
+        </param>
+        <param name="replicon_role" type="text" value="" label="Replicon role (optional)">
+            <validator type="regex" message="Input contains unsupported characters.">\A[A-Za-z0-9 _.-]*\Z</validator>
+        </param>
+        <param name="checkm2_sample" type="text" value="" label="Exact CheckM2 sample name (optional for single-row report)">
+            <validator type="regex" message="Input contains unsupported characters.">\A[A-Za-z0-9 _.-]*\Z</validator>
+        </param>
+        <param name="gtdbtk_sample" type="text" value="" label="Exact GTDB-Tk sample name (optional for single-row report)">
+            <validator type="regex" message="Input contains unsupported characters.">\A[A-Za-z0-9 _.-]*\Z</validator>
+        </param>
     </inputs>
     <outputs>
         <data name="metadata" format="tabular"/>
@@ -46,6 +60,18 @@ python '$__tool_directory__/module2_build_metadata.py'
             <param name="replicon|checkm2" value="M2_galaxy_checkm2.tsv"/>
             <param name="replicon|gtdbtk" value="M2_galaxy_gtdbtk.tsv"/>
             <output name="metadata" file="M2_galaxy_expected.tsv"/>
+        </test>
+            <test expect_num_outputs="1">
+            <param name="fna" value="M2_PLSIHUMIx_08.fna"/>
+            <conditional name="replicon">
+                <param name="kind" value="plasmid"/>
+            </conditional>
+            <param name="genome_id" value="PLSIHUMIx_08"/>
+            <param name="host" value="Bifidobacterium longum"/>
+            <param name="strain" value="NCC2705"/>
+            <param name="assembly" value="GCF_000007525.1"/>
+            <param name="replicon_role" value="plasmid_1"/>
+            <output name="metadata" file="M2_plasmid_expected.tsv"/>
         </test>
     </tests>
     <help><![CDATA[

@@ -1,30 +1,93 @@
 <tool id="data_manager_dfast" name="DFAST data manager" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" tool_type="manage_data" profile="20.01">
     <macros>
-        <token name="@TOOL_VERSION@">1.3.6</token>
-        <token name="@VERSION_SUFFIX@">1</token>
+        <token name="@TOOL_VERSION@">1.6.2</token>
+        <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <requirements>
         <requirement type="package" version="@TOOL_VERSION@">dfast</requirement>
     </requirements>
     <version_command>dfast --version | cut -d" " -f3</version_command>
     <command detect_errors="exit_code"><![CDATA[
-        mkdir '$output_file.extra_files_path' &&
-        wget https://dfast.annotation.jp/dfast_core_db.tar.gz &&
-        tar -xvf dfast_core_db.tar.gz &&
-        mv db/* '$output_file.extra_files_path'/ &&
-        cp '$dmjson' '$output_file'
+        #set $protein_file = str($protein_db) + ".ref.gz"
+        mkdir -p '$output_file.extra_files_path'/protein &&
+        cd '$output_file.extra_files_path' &&
+        ## The protein references are fetched from the pinned GitHub release of nigyta/dfast_core_db
+        ## and verified against its SHA256SUMS: the downloader shipped with dfast 1.6.2 only knows
+        ## the DDBJ host (which has maintenance windows and no fallback in this version) and verifies
+        ## nothing. The release asset is byte-identical to the file on the DDBJ host.
+        wget -q --output-document=protein-SHA256SUMS https://github.com/nigyta/dfast_core_db/releases/download/$db_release/SHA256SUMS &&
+        wget -q --output-document='$protein_file' https://github.com/nigyta/dfast_core_db/releases/download/$db_release/$protein_file &&
+        grep " $protein_file\$" protein-SHA256SUMS | sha256sum -c - &&
+        gunzip -c '$protein_file' > protein/DFAST-default.ref &&
+        rm -f protein-SHA256SUMS '$protein_file' &&
+        ## DFAST builds the BLAST and GHOSTX indexes itself on the first run, which fails on a
+        ## read-only Galaxy database, so build them here with the same function the downloader
+        ## uses for --protein (dfc/utils/reffile_util.py:prepare_database).
+        python -c "from dfc.utils.reffile_util import prepare_database; prepare_database('protein/DFAST-default.ref')" &&
+        dfast_file_downloader.py
+            --dbroot '$output_file.extra_files_path'
+            #if $rrna
+                ## both model sets: the tool offers --rrna_model rfam (default) and barrnap
+                --rrna rfam barrnap
+            #end if
+            #if $cdd
+                --cdd Cog
+            #end if
+            #if $hmm
+                ## provides the TIGR subset and the whole collection for --hmm_db
+                --hmm NCBIfam
+            #end if
+            #if $modules
+                --modules
+                #for $module in str($modules).split(',')
+                    $module
+                #end for
+            #end if
+        ## fail the job instead of installing a database that is missing a component
+        && test -f '$output_file.extra_files_path'/protein/DFAST-default.ref
+        && test -f '$output_file.extra_files_path'/protein/DFAST-default.pin
+        && test -f '$output_file.extra_files_path'/protein/DFAST-default.faa
+        #if $rrna
+            && test -f '$output_file.extra_files_path'/rrna/Rfam_15.1_bac.hmm
+            && test -f '$output_file.extra_files_path'/rrna/barrnap_0.9_bac.hmm
+        #end if
+        #if $hmm
+            && test -f '$output_file.extra_files_path'/hmm/NCBIfam_20.0_TIGR.LIB
+            && test -f '$output_file.extra_files_path'/hmm/NCBIfam_20.0.LIB
+            && test -f '$output_file.extra_files_path'/hmm/NCBIfam_20.0.tsv
+        #end if
+        #if $cdd
+            && test -d '$output_file.extra_files_path'/cdd/rpsbproc_data
+        #end if
+        #if $modules
+            ## a missing module dataset is the worst failure mode: the tool offers the module and the
+            ## job stops when it is selected, so check every selected module here
+            #if "amr" in str($modules).split(',')
+                && test -f '$output_file.extra_files_path'/card/CARD.nucl.ref
+                && test -f '$output_file.extra_files_path'/card/CARD.nucl.fasta
+            #end if
+            #if "vf" in str($modules).split(',')
+                && test -f '$output_file.extra_files_path'/vfdb/VFDB.nucl.ref
+                && test -f '$output_file.extra_files_path'/vfdb/VFDB.nucl.fasta
+            #end if
+            #if "plasmid" in str($modules).split(',')
+                && test -d '$output_file.extra_files_path'/plasmidfinder_db
+            #end if
+            #if "defense" in str($modules).split(',')
+                && test -d '$output_file.extra_files_path'/defense_finder_models
+            #end if
+        #end if
+        && cp '$dmjson' '$output_file'
     ]]></command>
     <configfiles>
         <configfile name="dmjson"><![CDATA[
-#from datetime import datetime
-#set version_id=datetime.now().strftime("%Y-%m-%d-%H%M%S")
     {
       "data_tables":{
         "dfast":[
           {
-            "value":"$version_id",
-            "name":"DFAST DB from $version_id",
-            "version":"$version_id",
+            "value":"$db_release",
+            "name":"DFAST DB $db_release (Rfam 15.1, NCBIfam 20.0)",
+            "version":"$db_release",
             "path":"$output_file.extra_files_path"
           }
         ]
@@ -32,23 +95,100 @@
     }]]></configfile>
     </configfiles>
     <inputs>
-        <param name="wget" type="boolean" truevalue="--wget" falsevalue="" checked="False" label="Download using wget" help="Try this if you get certificate errors"/>
+        <param name="db_release" type="select" label="DFAST protein reference release" help="Pinned releases of https://github.com/nigyta/dfast_core_db; the release tag is the dataset version">
+            <option value="2026.11.29" selected="true">2026.11.29</option>
+        </param>
+        <param name="protein_db" type="select" label="Protein reference database" help="Installed as protein/DFAST-default.ref, the file DFAST reads">
+            <option value="DFAST-default" selected="true">DFAST default (all bacteria)</option>
+            <option value="DFAST-BIFIDO">Bifidobacterium</option>
+            <option value="DFAST-ECOLI">Escherichia coli</option>
+            <option value="DFAST-LAB">Lactic acid bacteria</option>
+            <option value="DFAST-Hpylori">Helicobacter pylori</option>
+            <option value="cyanobase_aa">Cyanobase</option>
+        </param>
+        <param name="rrna" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Install the rRNA models" help="Rfam 15.1 models built with hmmbuild and the Barrnap 0.9 models, for --rrna_model"/>
+        <param name="hmm" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Install the HMM database" help="NCBI HMM collection 20.0 (TIGR subset and the whole collection), needed by HMMscan"/>
+        <param name="cdd" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Install the CDD database" help="COG subset of the NCBI CDD with rpsbproc data, needed by CDDsearch (the largest component, multiple GB)"/>
+        <param name="modules" type="select" multiple="true" optional="true" label="Accessory annotation reference data" help="Only needed for the accessory annotations of the DFAST tool; the data of amr, vf and defense has licence terms, see the help">
+            <option value="amr">Antimicrobial resistance genes (CARD)</option>
+            <option value="vf">Virulence factors (VFDB)</option>
+            <option value="plasmid">Plasmid replicons (PlasmidFinder)</option>
+            <option value="defense">Anti-phage defence systems (DefenseFinder models, CC BY-NC-SA)</option>
+        </param>
     </inputs>
     <outputs>
         <data name="output_file" format="data_manager_json"/>
     </outputs>
     <tests>
+        <!-- This test downloads the protein reference and, by default, the rRNA/HMM/CDD data: several
+             GB and tens of minutes. It is kept for installs that run it deliberately, and is not run
+             in the update that introduced this version of the manager. -->
         <test>
             <output name="output_file">
                 <assert_contents>
-                    <has_text text="DFAST DB"/>
+                    <has_text text="DFAST DB 2026.11.29"/>
                     <has_text text="dfast"/>
                 </assert_contents>
             </output>
         </test>
     </tests>
     <help><![CDATA[
-        This data managers fetches DFAST reference data from https://dfast.annotation.jp/
+DFAST data manager
+==================
+
+Installs a DFAST reference database (``--dbroot``) from the sources recommended upstream and adds it
+to the ``dfast`` data table. A network connection is required.
+
+Components
+----------
+
+- **Protein reference**: a pinned release of https://github.com/nigyta/dfast_core_db (CC BY 4.0),
+  downloaded from the release itself and verified against its ``SHA256SUMS``. DFAST reads only
+  ``protein/DFAST-default.ref``, so every release asset is installed under that name. The BLAST index
+  is built here, because Galaxy mounts the database read-only and a job cannot build it.
+- **rRNA models**: ``rrna/Rfam_15.1_*.hmm`` (built from the Rfam 15.1 seed alignments, EBI) and
+  ``rrna/barrnap_0.9_*.hmm`` (Barrnap 0.9). Both are installed because the DFAST tool offers
+  ``--rrna_model rfam`` (default) and ``--rrna_model barrnap``.
+- **HMM database**: ``hmm/NCBIfam_20.0_TIGR.LIB`` for ``--hmm_db tigr`` (default) and
+  ``hmm/NCBIfam_20.0.LIB`` for ``--hmm_db ncbifam``, from the NCBI HMM collection 20.0.
+- **CDD database**: the COG subset of the NCBI CDD (3.21 or later) with the matching ``rpsbproc_data``.
+  This is the largest component (multiple GB).
+- **Accessory annotation data**: only needed if the DFAST tool is used with ``--modules``. Integrons
+  need no data, so there is no option for them.
+
+The data table entry is versioned with the protein release (``2026.11.29``). Rfam 15.1, the NCBI HMM
+collection 20.0 and Barrnap 0.9 are pinned in the downloader of this DFAST version, while the CDD
+data, CARD, VFDB, the PlasmidFinder database and the DefenseFinder models are fetched as the current
+release and can change between two runs of the same data manager version.
+
+Licence terms of the accessory data
+-----------------------------------
+
+- CARD (``amr``) and VFDB (``vf``) are free for academic use. Commercial use needs the permission of
+  the database authors, so do not install them if you cannot accept those terms.
+- The DefenseFinder models (``defense``) are CC BY-NC-SA 4.0, i.e. non-commercial. They are not
+  installed unless you select the option.
+
+MobileElementFinder is not available
+------------------------------------
+
+MobileElementFinder (``--modules mge``) is not provisioned here: the program is not published on
+Bioconda, conda-forge or PyPI. DFAST's own ``dfast_file_downloader.py --mefinder`` clones
+``bitbucket.org/mhkj/mge_finder`` and installs it with pip at run time, which a Galaxy job cannot do.
+The DFAST tool therefore does not offer the ``mge`` module. If a Bioconda package appears, this data
+manager will add an option for it and the tool will add ``mge`` to ``--modules``.
+
+Auditing an existing installation
+---------------------------------
+
+``dfast_file_downloader.py --dbroot /path/to/dfast/db --check_update`` compares every component with
+its source, prints the command that updates an outdated one and downloads nothing; it exits with
+status 1 if anything is outdated. Its report lists MobileElementFinder and CasFinder as not
+installed, which is expected in Galaxy and not a broken installation. Re-run this data manager to
+update the components. If space is short, clear the CDD option here and select *Disable CDDsearch* in
+DFAST instead; a ``--no_indexing`` argument added to the ``dfast_file_downloader.py`` call of this
+manager would skip the BLAST, HMM and DIAMOND indexes (they are built once at install time, because
+a Galaxy job cannot build them).
     ]]></help>
     <citations>
         <citation type="doi">10.5281/zenodo.4054262</citation>

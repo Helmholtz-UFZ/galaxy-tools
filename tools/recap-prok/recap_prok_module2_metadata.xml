@@ -75,6 +75,26 @@ python '$__tool_directory__/module2_build_metadata.py'
             <param name="replicon_role" value="plasmid_1"/>
             <output name="metadata" file="M2_plasmid_expected.tsv"/>
         </test>
+        <test expect_failure="true">
+            <param name="fna" value="M2_multiple_records.fna"/>
+            <conditional name="replicon">
+                <param name="kind" value="plasmid"/>
+            </conditional>
+            <assert_stderr>
+                <has_text text="Multiple nucleotide sequences detected"/>
+            </assert_stderr>
+        </test>
+        <test expect_failure="true">
+            <param name="fna" value="M2_PLSIHUMIx_08.fna"/>
+            <conditional name="replicon">
+                <param name="kind" value="chromosome"/>
+                <param name="checkm2" value="M2_galaxy_checkm2.tsv"/>
+                <param name="gtdbtk" value="M2_galaxy_gtdbtk.tsv"/>
+            </conditional>
+            <assert_stderr>
+                <has_text text="CheckM2 report does not match the separated target FASTA"/>
+            </assert_stderr>
+        </test>
     </tests>
     <help><![CDATA[
 

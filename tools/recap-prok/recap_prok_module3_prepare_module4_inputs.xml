@@ -73,6 +73,29 @@ python '$__tool_directory__/module3_prepare_module4_inputs.py' --outdir prepared
             <output name="recovered_ids" file="M3_3_bac_expected_recovered_ref_only_ids.txt"/>
             <output name="qc" file="M3_3_bac_expected_qc.tsv"/>
         </test>
+        <test expect_num_outputs="10">
+            <param name="replicon_type" value="chromosome"/>
+            <conditional name="ids">
+                <param name="mode" value="lists"/>
+                <param name="ref_ids" value="M3_3_bac_ref_ids.txt"/>
+                <param name="ref_only_ids" value="M3_3_bac_ref_only_ids.txt"/>
+                <param name="reann_only_ids" value="M3_3_bac_reann_only_ids.txt"/>
+            </conditional>
+            <param name="ref_cds" value="M3_3_bac_reference_cds.fna"/>
+            <param name="ref_gb" value="M3_3_bac_reference.gb"/>
+            <param name="ref_faa" value="M3_3_bac_reference.faa"/>
+            <param name="target_faa" value="M3_3_bac_target.faa"/>
+            <output name="ref_ids" file="M3_3_bac_expected_ref_ids.txt"/>
+            <output name="mapped_cds" file="M3_3_bac_expected_mapped_cds.fna"/>
+            <output name="mapped_genbank" file="M3_3_bac_expected_mapped.gb"/>
+            <output name="target_proteins" file="M3_3_bac_expected_target.faa"/>
+            <output name="mapped_proteins" file="M3_3_bac_expected_mapped.faa"/>
+            <output name="reference_only" file="M3_3_bac_expected_ref_only.faa"/>
+            <output name="target_only" file="M3_3_bac_expected_reann_only.faa"/>
+            <output name="locations" file="M3_3_bac_expected_locations.txt"/>
+            <output name="recovered_ids" file="M3_3_bac_expected_recovered_ref_only_ids.txt"/>
+            <output name="qc" file="M3_3_bac_expected_qc.tsv"/>
+        </test>
     </tests>
     <help><![CDATA[
 

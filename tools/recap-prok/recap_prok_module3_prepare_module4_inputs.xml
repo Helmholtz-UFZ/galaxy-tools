@@ -71,7 +71,11 @@ python '$__tool_directory__/module3_prepare_module4_inputs.py' --outdir prepared
             <output name="target_only" file="M3_3_bac_expected_reann_only.faa"/>
             <output name="locations" file="M3_3_bac_expected_locations.txt"/>
             <output name="recovered_ids" file="M3_3_bac_expected_recovered_ref_only_ids.txt"/>
-            <output name="qc" file="M3_3_bac_expected_qc.tsv"/>
+            <output name="qc" file="M3_3_bac_expected_qc.tsv">
+                <assert_contents>
+                    <has_text text="20&#9;19&#9;1"/>
+                </assert_contents>
+            </output>
         </test>
         <test expect_num_outputs="10">
             <param name="replicon_type" value="chromosome"/>
@@ -94,7 +98,11 @@ python '$__tool_directory__/module3_prepare_module4_inputs.py' --outdir prepared
             <output name="target_only" file="M3_3_bac_expected_reann_only.faa"/>
             <output name="locations" file="M3_3_bac_expected_locations.txt"/>
             <output name="recovered_ids" file="M3_3_bac_expected_recovered_ref_only_ids.txt"/>
-            <output name="qc" file="M3_3_bac_expected_qc.tsv"/>
+            <output name="qc" file="M3_3_bac_expected_qc.tsv">
+                <assert_contents>
+                    <has_text text="20&#9;19&#9;1"/>
+                </assert_contents>
+            </output>
         </test>
     </tests>
     <help><![CDATA[

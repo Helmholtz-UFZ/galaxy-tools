@@ -61,7 +61,12 @@ python '$__tool_directory__/module2_build_metadata.py'
                 <param name="checkm2" value="M2_galaxy_checkm2.tsv"/>
                 <param name="gtdbtk" value="M2_galaxy_gtdbtk.tsv"/>
             </conditional>
-            <output name="metadata" file="M2_galaxy_expected.tsv"/>
+            <output name="metadata" file="M2_galaxy_expected.tsv">
+                <assert_contents>
+                    <has_text text="bacterial_genome&#9;chromosome"/>
+                    <has_text text="Bifidobacterium longum&#9;99.970&#9;0.030&#9;99.940"/>
+                </assert_contents>
+            </output>
         </test>
         <test expect_num_outputs="1">
             <param name="fna" value="M2_PLSIHUMIx_08.fna"/>
@@ -73,7 +78,13 @@ python '$__tool_directory__/module2_build_metadata.py'
             <param name="strain" value="NCC2705"/>
             <param name="assembly" value="GCF_000007525.1"/>
             <param name="replicon_role" value="plasmid_1"/>
-            <output name="metadata" file="M2_plasmid_expected.tsv"/>
+            <output name="metadata" file="M2_plasmid_expected.tsv">
+                <assert_contents>
+                    <has_text text="plasmid_sequences&#9;plasmid_1"/>
+                    <has_text text="3626&#9;0.648097"/>
+                    <has_text text="NA&#9;NA&#9;NA&#9;NA&#9;NA&#9;NA&#9;NA&#9;NA&#9;NA&#9;NA"/>
+                </assert_contents>
+            </output>
         </test>
         <test expect_failure="true">
             <param name="fna" value="M2_multiple_records.fna"/>
